@@ -67,7 +67,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
 .view{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1a2436 0%,#0c1018 70%)}
 #cv{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:absolute;inset:0;pointer-events:none}
-.lb{position:absolute;transform:translate(-50%,-130%);font-size:12px;padding:2px 7px;border-radius:5px;background:rgba(10,14,22,.82);border:1px solid #33415a;white-space:nowrap}
+.lb{position:absolute;transform:translate(-50%,-130%);font-size:12px;padding:2px 7px;border-radius:5px;background:rgba(10,14,22,.82);border:1px solid #33415a;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .sel{position:absolute;left:12px;top:12px;max-width:min(46%,420px);display:none;background:rgba(12,16,24,.8);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
 .sel div{display:flex;align-items:baseline;gap:7px;margin:2px 0;overflow:hidden}
 .sel i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(-1px)}
@@ -1076,7 +1076,8 @@ function buildLabels(st){labelsEl.innerHTML='';labelList=[];
   if(!showLab)return;
   for(const k of Object.keys(st)){const el=document.createElement('div');el.className='lb';el.textContent=R[k].n;el.style.borderColor=COL[st[k]];
     const p=R[k].p,f=fixedSide(k);
-    labelsEl.appendChild(el);labelList.push({el,v:new T.Vector3(p[0]*(f||1),p[1],p[2])});}}
+    labelsEl.appendChild(el);labelList.push({el,v:new T.Vector3(p[0]*(f||1),p[1],p[2])});}
+  for(const l of labelList){l.w=l.el.offsetWidth||120;l.h=l.el.offsetHeight||20;}}
 
 const cBase=new T.Color(0x8792aa),cDim=new T.Color(0x3d4556),tmp=new T.Color();
 let pulse=[];
@@ -1142,9 +1143,19 @@ function loop(t){requestAnimationFrame(loop);ctl.update();
   }
   else for(const f of flows)f.dot.position.copy(f.chain?f.chain[0].getPoint(.5):f.cur.getPoint(f.o+.15));
   ren.render(scene,cam);
-  const w=view.clientWidth,h=view.clientHeight;
-  for(const l of labelList){v3.copy(l.v).project(cam);if(v3.z>1){l.el.style.display='none';continue;}
-    l.el.style.display='block';l.el.style.left=((v3.x+1)/2*w)+'px';l.el.style.top=((1-v3.y)/2*h)+'px';}
+  // rótulos: os mais próximos têm precedência; quem fica por baixo some, para nada se sobrepor
+  const w=view.clientWidth,h=view.clientHeight,aVer=[];
+  for(const l of labelList){v3.copy(l.v).project(cam);
+    if(v3.z>1){l.el.style.display='none';continue;}
+    aVer.push({l,x:(v3.x+1)/2*w,y:(1-v3.y)/2*h,z:v3.z});}
+  aVer.sort((a,b)=>a.z-b.z);
+  const postos=[];
+  for(const q of aVer){
+    const lw=q.l.w||120,lh=q.l.h||20;
+    const r={x1:q.x-lw/2-3,x2:q.x+lw/2+3,y1:q.y-lh*1.35,y2:q.y-lh*.25};
+    if(postos.some(p=>r.x1<p.x2&&r.x2>p.x1&&r.y1<p.y2&&r.y2>p.y1)){q.l.el.style.display='none';continue;}
+    postos.push(r);
+    q.l.el.style.display='block';q.l.el.style.left=q.x+'px';q.l.el.style.top=q.y+'px';}
 }
 $('#load').remove();
 requestAnimationFrame(loop);
