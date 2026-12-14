@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neurofarmacologia 3D</title>
+<meta name="claude:search" content="Atlas interativo de neurofarmacologia com um encéfalo 3D que gira e pode ser clicado. Ao escolher um fármaco do sistema nervoso, como topiramato, fluoxetina ou haloperidol, as áreas e vias em que ele age se acendem e aparecem os efeitos terapêuticos e adversos ligados a cada área. Fundo escuro, estruturas coloridas e vias neuronais animadas, no estilo de um atlas anatômico digital.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c1018">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neurofarmaco 3D">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#131a26;--line:#243044;--ink:#e8edf5;--mute:#93a0b5;--t:#2dd4bf;--a:#fb7185;--b:#fbbf24;--acc:#7dd3fc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+header h1{font-size:30px}
+header p{margin:0;color:var(--mute);font-size:14px}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;height:calc(100vh - 62px);min-height:560px}
+@media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr);height:auto}.det{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.list{order:2;max-height:260px}.view{order:1;height:58vh}.det{order:3}}
+</style>
+<header>
+  <h1>Neurofarmacologia 3D</h1>
+  <p>Escolha um fármaco, uma rede neural ou uma área. Arraste para girar, role para aproximar, clique numa estrutura.</p>
+</header>
+<div class="app">
+<style>
+.list{border-right:1px solid var(--line);overflow:auto;padding:12px}
+.list input{width:100%;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.grp{margin:14px 0 4px;font-size:13px;color:var(--mute);font-weight:500}
+.drug{display:block;width:100%;text-align:left;padding:9px 10px;margin:2px 0;border:0;border-radius:7px;background:none;min-height:40px}
+.drug small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.drug:hover{background:#1a2333}
+.drug.on{background:#1f3a52;box-shadow:inset 3px 0 0 var(--acc)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 4px;font-size:14px;min-height:40px}
+.tabs button[aria-selected=true]{border-color:var(--acc);color:var(--acc)}
+.drug i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+</style>
+<nav class="list" aria-label="Navegação">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="d" aria-selected="true">Fármacos</button>
+    <button role="tab" data-tab="n" aria-selected="false">Redes</button>
+    <button role="tab" data-tab="r" aria-selected="false">Áreas</button>
+  </div>
+  <input id="q" type="search" placeholder="Buscar" aria-label="Buscar">
+  <div id="drugs"></div>
+</nav>
+<style>
+.view{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1a2436 0%,#0c1018 70%)}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-130%);font-size:12px;padding:2px 7px;border-radius:5px;background:rgba(10,14,22,.82);border:1px solid #33415a;white-space:nowrap}
+.sel{position:absolute;left:12px;top:12px;max-width:min(46%,420px);display:none;background:rgba(12,16,24,.8);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+.sel div{display:flex;align-items:baseline;gap:7px;margin:2px 0;overflow:hidden}
+.sel i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(-1px)}
+.sel span{flex:none;color:var(--mute);font-size:12px}
+.sel b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel button{flex:none;margin-left:auto;border:0;background:none;color:var(--mute);font-size:16px;line-height:1;padding:0 2px;min-width:26px;min-height:26px}
+.sel button:hover{color:var(--a)}
+@media(max-width:700px){
+.view .sel{left:12px;right:12px;max-width:none;font-size:12.5px}
+.view .tools{top:auto;bottom:12px}
+.view .key{bottom:62px;right:12px;max-width:none}
+}
+#tip{position:absolute;pointer-events:none;font-size:13px;padding:4px 8px;border-radius:6px;background:#e8edf5;color:#0c1018;display:none}
+.key{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;background:rgba(12,16,24,.75);padding:7px 10px;border-radius:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tools{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.tools button{border:1px solid var(--line);background:rgba(19,26,38,.9);border-radius:8px;padding:8px 12px;font-size:13px;min-height:40px}
+.tools button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+</style>
+<main class="view">
+  <canvas id="cv" aria-label="Encéfalo em 3D"></canvas>
+  <div id="labels"></div>
+  <div id="tip"></div>
+  <div class="sel" id="sel" aria-live="polite"></div>
+  <div id="load">Carregando o modelo 3D…</div>
+  <div class="tools">
+    <button id="bPaths" aria-pressed="true">Vias</button>
+    <button id="bLab" aria-pressed="true">Rótulos</button>
+    <button id="bRot" aria-pressed="false">Girar</button>
+    <button id="bReset">Centralizar</button>
+  </div>
+  <div class="key"><span><i style="background:var(--t)"></i>Efeito terapêutico</span><span><i style="background:var(--a)"></i>Efeito adverso</span><span><i style="background:var(--b)"></i>Ambos</span><span><i style="background:var(--acc)"></i>Área da rede ou estrutura escolhida</span></div>
+</main>
+<style>
+.det{border-left:1px solid var(--line);overflow:auto;padding:18px 18px 28px;max-height:100%}
+.det h2{font-size:32px}
+.cls{color:var(--acc);font-size:14px;margin:4px 0 12px}
+.det h3{font-size:17px;margin:20px 0 8px}
+.det p{margin:6px 0}
+.lbl{color:var(--mute);font-size:13px;display:block}
+.alert{border-left:3px solid var(--b);background:#2a2412;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+.fx{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px 8px 28px;margin:5px 0;position:relative;font-size:14px}
+.fx::before{content:"";position:absolute;left:10px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.fx.on{border-color:var(--c);background:#1a2333}
+.fx .rg{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.fx.p{cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:5px 11px;font-size:13px;min-height:32px}
+.chip:hover{border-color:var(--acc)}
+.path{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;margin:8px 0;font-size:14px}
+.path i{width:14px;height:4px;border-radius:2px;margin-top:9px}
+.role{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0}
+.role dt{font-weight:500}
+.role dd{margin:0 0 7px;color:#c9d3e2}
+.role button{border:0;background:none;padding:0;text-align:left;color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-weight:500}
+.xsel{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:10px 0;font-size:13.5px;background:var(--panel)}
+.xsel button{border:1px solid var(--line);background:none;border-radius:16px;padding:3px 10px;font-size:12.5px;color:var(--mute);min-height:30px}
+.xsel button:hover{border-color:var(--a);color:var(--ink)}
+@media(max-width:520px){.role{grid-template-columns:minmax(0,1fr)}.role dd{margin-bottom:11px}}
+.dlist .drug{border:1px solid var(--line);margin:5px 0}
+.refs{margin:0;padding-left:18px;font-size:13.5px;color:var(--mute)}.refs li{margin:4px 0}.refs a{color:var(--acc)}
+.note{color:var(--mute);font-size:12.5px;margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
+</style>
+<aside class="det" id="det" aria-live="polite"></aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- REGIÕES ---------- */
+// k: c = córtex (superfície), d = estrutura profunda; b = bilateral
+const R={
+pfc:{n:'Córtex pré-frontal (conjunto)',k:'h',b:1,p:[.55,.3,.92],f:'Funções executivas: planejamento, atenção, memória de trabalho, controle de impulsos, tomada de decisão e regulação das emoções (freia a amígdala). O giro frontal inferior esquerdo (área de Broca) participa da fala e da fluência verbal.'},
+motor:{n:'Córtex motor primário (giro pré-central)',k:'c',b:1,p:[.92,.68,.15],f:'Executa os movimentos voluntários; cada parte do corpo tem sua região (homúnculo motor). Foco frequente de crises epilépticas motoras.'},
+parietal:{n:'Córtex parietal (conjunto)',k:'h',b:1,p:[.62,.6,-.4],f:'Sensibilidade do corpo (tato, dor, posição), integração visuoespacial, atenção espacial e praxias.'},
+occipital:{n:'Córtex visual (occipital)',k:'c',b:1,p:[.5,.35,-.99],f:'Visão primária e associativa. Sede da aura visual da enxaqueca (depressão alastrante cortical) e de alucinações visuais.'},
+temporal:{n:'Córtex temporal lateral e inferior',k:'c',b:1,p:[.88,-.1,.1],f:'Memória semântica (o significado das coisas), reconhecimento de rostos e objetos e via ventral da linguagem. Inclui o polo temporal e, na face medial, os córtices entorrinal e para-hipocampal, que alimentam o hipocampo. O lobo temporal mesial é a origem mais comum de epilepsia focal em adultos.'},
+hippocampus:{n:'Hipocampo',k:'d',b:1,p:[.46,-.1,-.2],s:[.065,.07,.25],rx:-.35,f:'Formação de novas memórias e orientação espacial. Tem neurogênese no adulto (alvo da ação lenta dos antidepressivos) e é muito epileptogênico (esclerose mesial temporal).'},
+amygdala:{n:'Amígdala',k:'d',b:1,p:[.46,-.14,.2],s:[.08,.075,.085],f:'Detecção de ameaça, medo, ansiedade e memória emocional; dá peso emocional aos estímulos.'},
+thalamus:{n:'Tálamo',k:'d',b:1,p:[.14,.12,-.05],s:[.1,.09,.15],f:'Estação de retransmissão sensorial e motora para o córtex. Regula vigília, sono e os ritmos talamocorticais (as ondas de 3 Hz das crises de ausência nascem aqui).'},
+hypothalamus:{n:'Hipotálamo',k:'d',b:0,p:[0,-.08,.15],s:[.08,.06,.09],f:'Apetite e saciedade, sede, temperatura, ciclo sono-vigília (neurônios de histamina do núcleo tuberomamilar), ritmo circadiano e controle hormonal pela hipófise.'},
+pituitary:{n:'Hipófise',k:'d',b:0,p:[0,-.33,.28],s:[.05,.045,.05],f:'Glândula comandada pelo hipotálamo. A secreção de prolactina é freada pela dopamina da via tuberoinfundibular. Fica fora da barreira hematoencefálica.'},
+striatum:{n:'Estriado (caudado e putâmen)',k:'d',b:1,p:[.3,.2,.14],s:[.09,.12,.27],f:'Núcleos da base: escolha e início dos movimentos, hábitos, alternância de comportamentos. Faz parte do circuito córtico-estriado-tálamo-cortical (TOC, tiques, TDAH).'},
+nac:{n:'Núcleo accumbens',k:'d',b:1,p:[.13,-.02,.38],s:[.06,.055,.065],f:'Estriado ventral: recompensa, prazer, motivação e reforço. Peça central da via mesolímbica, da dependência química e dos sintomas psicóticos positivos.'},
+meynert:{n:'Núcleo basal de Meynert',k:'d',b:1,p:[.25,-.09,.22],s:[.07,.03,.06],f:'Principal fonte de acetilcolina para o córtex: atenção, aprendizado e memória. Degenera cedo na doença de Alzheimer.'},
+vta:{n:'Área tegmentar ventral (ATV)',k:'d',b:0,p:[0,-.15,-.1],s:[.06,.04,.05],f:'Origem dos neurônios de dopamina das vias mesolímbica e mesocortical: motivação, recompensa e saliência.'},
+sn:{n:'Substância negra',k:'d',b:1,p:[.11,-.16,-.08],s:[.06,.03,.08],f:'Origem da via nigroestriatal de dopamina, essencial ao controle motor. Sua degeneração causa a doença de Parkinson.'},
+pag:{n:'Substância cinzenta periaquedutal',k:'d',b:0,p:[0,-.12,-.25],s:[.045,.045,.045],f:'Centro de controle da dor: ativa vias descendentes que bloqueiam a dor na medula. Rica em receptores opioides.'},
+raphe:{n:'Núcleos da rafe',k:'d',b:0,p:[0,-.5,-.29],s:[.03,.13,.04],f:'Origem dos neurônios de serotonina: humor, ansiedade, sono, apetite, impulsividade e modulação da dor.'},
+lc:{n:'Locus coeruleus',k:'d',b:1,p:[.06,-.56,-.36],s:[.03,.035,.03],f:'Principal núcleo de noradrenalina: alerta, vigilância, atenção, resposta ao estresse e modulação da dor.'},
+ctz:{n:'Área postrema (zona do vômito)',k:'d',b:0,p:[0,-.92,-.52],s:[.045,.04,.04],f:'Fica no assoalho do 4º ventrículo, sem barreira hematoencefálica: "prova" o sangue e dispara náusea e vômito (receptores D2, 5-HT3, opioides μ, NK1).'},
+brainstem:{n:'Tronco encefálico (ponte e bulbo)',k:'s',b:0,p:[0,-.72,-.32],f:'Centros da respiração e do coração, nervos cranianos (incluindo o núcleo do trigêmeo, ligado à enxaqueca), movimentos dos olhos e sistema reticular que mantém a vigília.'},
+cerebellum:{n:'Cerebelo',k:'s',b:0,p:[.35,-.4,-.85],f:'Coordenação, equilíbrio, marcha e controle fino dos movimentos e dos olhos. Muito sensível a fármacos: tontura, ataxia, nistagmo e visão dupla.'},
+spinal:{n:'Medula espinal (corno dorsal)',k:'s',b:0,p:[0,-1.35,-.47],f:'Primeira sinapse da via da dor. Os neurônios do corno dorsal são modulados por vias descendentes de serotonina, noradrenalina e opioides.'},
+dlpfc:{n:'Córtex pré-frontal dorsolateral',k:'c',b:1,p:[.69,.64,.72],f:'Memória de trabalho, planejamento, raciocínio, flexibilidade mental e atenção dirigida a metas. Inclui o polo frontal. Principal nó da rede executiva central.'},
+vmpfc:{n:'Córtex pré-frontal ventromedial',k:'c',b:1,p:[.08,.19,.71],f:'Dá valor emocional às escolhas, freia a amígdala (apaga medos aprendidos) e participa do pensamento sobre si mesmo. Nó da rede de modo padrão e freio cortical do eixo HPA.'},
+ofc:{n:'Córtex orbitofrontal',k:'c',b:1,p:[.57,0,.81],f:'Avalia recompensas e punições, atualiza escolhas quando as consequências mudam e controla impulsos sociais. Hiperativo no TOC.'},
+acc:{n:'Córtex cingulado anterior',k:'c',b:1,p:[.07,.56,.49],f:'Detecta conflitos e erros, calcula o esforço que vale a pena e dá o componente de sofrimento à dor. A porção dorsal integra a rede de saliência; a subgenual liga-se ao humor.'},
+pcc:{n:'Córtex cingulado posterior e precuneus',k:'c',b:1,p:[.07,.56,-.45],f:'Núcleo central da rede de modo padrão: memória autobiográfica, imaginação e orientação no espaço. Atingido cedo na doença de Alzheimer.'},
+premotor:{n:'Córtex pré-motor e área motora suplementar',k:'c',b:1,p:[.54,.86,.47],f:'Prepara e sequencia os movimentos antes de executá-los, inclusive os da fala. Contém os campos oculares frontais.'},
+broca:{n:'Área de Broca (giro frontal inferior esquerdo)',k:'c',b:'L',p:[.95,.28,.57],f:'Produção da fala, gramática, fluência verbal e busca de palavras. Lesão causa afasia de expressão: fala lenta e telegráfica, com compreensão preservada.'},
+rifg:{n:'Giro frontal inferior direito',k:'c',b:'R',p:[.95,.28,.57],f:'Freio de respostas: interrompe ações já iniciadas (controle inibitório) e redireciona a atenção. Menos ativo no TDAH.'},
+s1:{n:'Córtex somatossensorial primário',k:'c',b:1,p:[.92,.68,-.11],f:'Recebe tato, dor, temperatura e posição do corpo vindos do tálamo; localiza onde dói. Parte da matriz da dor.'},
+ppc:{n:'Córtex parietal posterior',k:'c',b:1,p:[.58,.84,-.51],f:'Atenção espacial, integração visual e motora, guia dos movimentos. Par do pré-frontal dorsolateral na rede executiva central.'},
+ipl:{n:'Lobo parietal inferior (giros angular e supramarginal)',k:'c',b:1,p:[.91,.52,-.57],f:'Leitura, cálculo, significado das palavras e memória autobiográfica. Nó da rede de modo padrão e da rede da linguagem.'},
+auditory:{n:'Córtex auditivo (giro temporal superior)',k:'c',b:1,p:[1.03,.21,-.06],f:'Processa sons; à esquerda, decompõe a fala em sons de linguagem. Hiperativo durante alucinações auditivas.'},
+wernicke:{n:'Área de Wernicke (temporal superior posterior esquerdo)',k:'c',b:'L',p:[1,.25,-.48],f:'Compreensão da linguagem falada e escrita: liga o som da palavra ao significado. Lesão causa afasia de compreensão, com fala fluente mas sem sentido.'},
+rtpj:{n:'Junção temporoparietal direita',k:'c',b:'R',p:[1,.25,-.48],f:'Reorienta a atenção para estímulos inesperados e ajuda a entender o ponto de vista dos outros (teoria da mente).'},
+insula:{n:'Ínsula',k:'d',b:1,p:[.6,.13,.1],s:[.035,.13,.2],f:'Percebe o estado interno do corpo (batimentos, respiração, náusea, dor) e gera a consciência das emoções. Com o cingulado anterior, forma a rede de saliência. Hiperativa na ansiedade e no pânico.'},
+mammillary:{n:'Corpos mamilares',k:'d',b:1,p:[.035,-.17,.02],s:[.03,.03,.03],f:'Recebem o fórnix vindo do hipocampo e enviam ao núcleo anterior do tálamo: estação do circuito de Papez. Lesados na síndrome de Wernicke-Korsakoff (falta de tiamina).'},
+gp:{n:'Globo pálido',k:'d',b:1,p:[.2,.1,.08],s:[.05,.07,.13],f:'O segmento interno é a saída dos núcleos da base: inibe o tálamo continuamente e libera o movimento ao ser desinibido. O externo regula o núcleo subtalâmico na via indireta.'},
+stn:{n:'Núcleo subtalâmico',k:'d',b:1,p:[.11,-.07,-.06],s:[.035,.025,.045],f:'Único núcleo excitatório (glutamato) dos núcleos da base: ativa o globo pálido interno e trava movimentos. Hiperativo no Parkinson e alvo da estimulação cerebral profunda.'},
+adrenal:{n:'Glândula suprarrenal (esquemática)',k:'d',b:1,p:[.42,-1.5,-.12],s:[.08,.05,.06],f:'Fora do encéfalo, fecha o eixo HPA: responde ao ACTH liberando cortisol, que volta ao cérebro e freia o próprio eixo.'}
+};
+/* áreas amplas que foram subdivididas: os efeitos dos fármacos ainda apontam para elas */
+const MAP={pfc:['dlpfc','vmpfc','ofc','acc'],parietal:['s1','ppc','ipl'],motor:['motor','premotor'],temporal:['temporal','auditory']};
+
+/* ---------- VIAS ---------- */
+const P={
+meso:{n:'Via mesolímbica (dopamina)',c:'#c084fc',d:'ATV → núcleo accumbens, amígdala e hipocampo. Recompensa e motivação; hiperativa na psicose.',s:[['vta','nac'],['vta','amygdala'],['vta','hippocampus']]},
+mcort:{n:'Via mesocortical (dopamina)',c:'#a78bfa',d:'ATV → pré-frontal dorsolateral, ventromedial e cingulado. Cognição, motivação e afeto; pouca dopamina aqui se liga a sintomas negativos e cognitivos.',s:[['vta','dlpfc'],['vta','vmpfc'],['vta','acc']]},
+nigro:{n:'Via nigroestriatal (dopamina)',c:'#e879f9',d:'Substância negra → estriado. Controle motor; bloqueá-la dá sintomas extrapiramidais, perdê-la dá Parkinson.',s:[['sn','striatum']]},
+tubero:{n:'Via tuberoinfundibular (dopamina)',c:'#d8b4fe',d:'Hipotálamo → hipófise. A dopamina freia a prolactina; bloqueá-la eleva a prolactina.',s:[['hypothalamus','pituitary']]},
+sero:{n:'Projeções de serotonina',c:'#f9a8d4',d:'Núcleos da rafe → córtex, sistema límbico, estriado, hipotálamo, cerebelo e medula.',s:[['raphe','vmpfc'],['raphe','dlpfc'],['raphe','hippocampus'],['raphe','amygdala'],['raphe','striatum'],['raphe','hypothalamus'],['raphe','spinal']]},
+nora:{n:'Projeções de noradrenalina',c:'#93c5fd',d:'Locus coeruleus → córtex, tálamo, hipocampo, amígdala, cerebelo e medula.',s:[['lc','dlpfc'],['lc','thalamus'],['lc','hippocampus'],['lc','amygdala'],['lc','cerebellum'],['lc','spinal']]},
+chol:{n:'Projeções de acetilcolina',c:'#fde047',d:'Núcleo basal de Meynert → córtex; septo → hipocampo. Atenção e memória.',s:[['meynert','dlpfc'],['meynert','ppc'],['meynert','temporal'],['meynert','hippocampus']]},
+thal:{n:'Circuito talamocortical',c:'#67e8f9',d:'Tálamo ⇄ córtex. Ritmos de sono, vigília e crises generalizadas.',s:[['thalamus','dlpfc'],['thalamus','motor'],['thalamus','s1'],['thalamus','occipital'],['thalamus','auditory']]},
+pain:{n:'Via descendente da dor',c:'#fdba74',d:'Periaquedutal → bulbo (rafe) → corno dorsal da medula, com reforço noradrenérgico do locus coeruleus. Bloqueia a entrada da dor.',s:[['pag','raphe'],['raphe','spinal'],['lc','spinal']]},
+dthal:{n:'Via dopaminérgica talâmica',c:'#f0abfc',d:'Mesencéfalo (periaquedutal e tegmento ventral) e hipotálamo → tálamo. Parece participar do sono e do alerta.',s:[['pag','thalamus'],['vta','thalamus'],['hypothalamus','thalamus']]},
+cstc:{n:'Circuito córtico-estriado-tálamo-cortical',c:'#86efac',d:'Orbitofrontal e cingulado → estriado → globo pálido → tálamo → córtex. Envolvido em TOC, tiques e TDAH.',s:[['ofc','striatum'],['acc','striatum'],['striatum','gp'],['gp','thalamus'],['thalamus','ofc']]}
+};
+
+/* ---------- REDES E SISTEMAS ---------- */
+// r: área → papel na rede · s: ligações desenhadas · ref: fontes
+const N={
+hpa:{n:'Eixo hipotálamo-hipófise-suprarrenal (HPA)',c:'#f59e0b',
+ d:'O sistema hormonal do estresse. O hipotálamo libera CRH, a hipófise responde com ACTH e a suprarrenal libera cortisol. O cortisol volta ao cérebro e desliga o próprio eixo (retroalimentação negativa).',
+ fn:'Mobiliza energia, aguça a atenção e modula a imunidade diante de uma ameaça; em condições normais, desliga-se quando a ameaça passa.',
+ cl:'Hiperatividade do eixo aparece em boa parte das pessoas com depressão e foi associada a falha na retroalimentação pelos receptores de glicocorticoides. Cortisol alto por muito tempo pode lesar o hipocampo, que deixa de frear o eixo e mantém o estresse elevado.',
+ r:{hypothalamus:'Núcleo paraventricular: libera CRH',pituitary:'Libera ACTH na corrente sanguínea',adrenal:'Libera cortisol',hippocampus:'Freio: receptores de glicocorticoides detectam o cortisol e desligam o eixo',vmpfc:'Freio cortical do eixo',amygdala:'Acelerador: ativa o eixo diante de ameaça',lc:'Ativação noradrenérgica que acompanha o estresse'},
+ s:[['amygdala','hypothalamus'],['lc','hypothalamus'],['hypothalamus','pituitary'],['pituitary','adrenal'],['adrenal','hippocampus'],['hippocampus','hypothalamus'],['vmpfc','hypothalamus']],
+ ref:['f3','pAna']},
+lang:{n:'Rede da linguagem (Broca, Wernicke e vias dorsal e ventral)',c:'#38bdf8',
+ d:'Rede predominantemente do hemisfério esquerdo. A via dorsal (fascículo arqueado) liga Wernicke a Broca e transforma som em fala; a via ventral liga o temporal ao frontal e transforma som em significado.',
+ fn:'Compreender e produzir linguagem, achar palavras, repetir, ler e escrever.',
+ cl:'Lesões causam afasias: de expressão (Broca), de compreensão (Wernicke) ou de condução (fascículo arqueado). O modelo clássico de Broca e Wernicke foi ampliado: hoje se descreve a linguagem como duas correntes, dorsal e ventral, numa rede bem mais extensa.',
+ r:{broca:'Produção da fala, gramática, fluência e busca de palavras',wernicke:'Compreensão: liga o som da palavra ao significado',auditory:'Decompõe a fala ouvida em sons de linguagem',ipl:'Giros angular e supramarginal: leitura e memória fonológica',temporal:'Corrente ventral: significado das palavras',premotor:'Planeja os movimentos da fala'},
+ s:[['auditory','wernicke'],['wernicke','broca'],['ipl','broca'],['temporal','broca'],['broca','premotor']],
+ ref:['fLang','cTpmF']},
+dmn:{n:'Rede de modo padrão',c:'#a3e635',
+ d:'Conjunto de áreas que se ativa quando a mente vagueia: em repouso, ao pensar em si mesmo, lembrar o passado ou imaginar o futuro. Desliga quando uma tarefa exige atenção ao mundo externo.',
+ fn:'Pensamento autorreferente, memória autobiográfica, imaginação e compreensão dos outros.',
+ cl:'Associada à ruminação na depressão; o cingulado posterior e o precuneus são atingidos cedo no Alzheimer. Quando ela não desliga durante uma tarefa, o desempenho cai.',
+ r:{vmpfc:'Nó frontal: pensar sobre si e dar valor emocional',pcc:'Cingulado posterior e precuneus: núcleo da rede',ipl:'Giro angular: memória e significado',hippocampus:'Memória episódica e autobiográfica',temporal:'Memória semântica e social'},
+ s:[['vmpfc','pcc'],['pcc','ipl'],['pcc','hippocampus'],['vmpfc','temporal'],['hippocampus','vmpfc']],
+ ref:['cMen','cTpmF']},
+sal:{n:'Rede de saliência',c:'#fb923c',
+ d:'Detecta o que é importante, dentro e fora do corpo, e alterna o cérebro entre a rede executiva central e a rede de modo padrão.',
+ fn:'Decidir o que merece atenção, sentir o estado do corpo e motivar a ação.',
+ cl:'No modelo das três redes, uma saliência mal atribuída estaria por trás de vários transtornos: na psicose, estímulos neutros ganham importância exagerada; na ansiedade, ameaças são superestimadas.',
+ r:{insula:'Ínsula anterior: percebe o corpo e dispara a troca de redes',acc:'Cingulado anterior dorsal: avalia conflito e esforço',amygdala:'Sinaliza relevância emocional e ameaça',vta:'A dopamina marca o que é relevante e inesperado'},
+ s:[['insula','acc'],['amygdala','insula'],['vta','insula'],['insula','dlpfc'],['insula','pcc']],
+ ref:['cMen','f4']},
+cen:{n:'Rede executiva central (frontoparietal)',c:'#22d3ee',
+ d:'Rede ativada quando uma tarefa exige foco: manter e manipular informações, planejar e decidir.',
+ fn:'Memória de trabalho, atenção sustentada, planejamento e controle cognitivo.',
+ cl:'Pouco ativa no TDAH, nos déficits cognitivos da esquizofrenia e na depressão.',
+ r:{dlpfc:'Memória de trabalho e planejamento',ppc:'Atenção espacial e integração',ipl:'Integração de informações',premotor:'Campos oculares frontais: dirigir o olhar e a atenção',rifg:'Controle inibitório, à direita'},
+ s:[['dlpfc','ppc'],['dlpfc','ipl'],['premotor','ppc'],['rifg','dlpfc']],
+ ref:['cMen','cTpmE']},
+reward:{n:'Circuito de recompensa (mesocorticolímbico)',c:'#e879f9',
+ d:'A dopamina da área tegmentar ventral chega ao núcleo accumbens e ao córtex pré-frontal, marcando o que é bom e vale a pena buscar de novo.',
+ fn:'Motivação, prazer, aprendizado por recompensa e formação de hábitos.',
+ cl:'Sequestrado pelas drogas de abuso; pouco ativo na anedonia da depressão; hiperativo nos sintomas positivos da psicose.',
+ r:{vta:'Fonte de dopamina',nac:'Núcleo do desejo e do reforço',ofc:'Valor das recompensas',vmpfc:'Integra valor e decisão',amygdala:'Associa sinais à recompensa',hippocampus:'Contexto em que a recompensa ocorreu',gp:'Pálido ventral: saída do circuito'},
+ s:[['vta','nac'],['vta','ofc'],['vta','vmpfc'],['amygdala','nac'],['hippocampus','nac'],['ofc','nac'],['nac','gp']],
+ ref:['f4','r48']},
+papez:{n:'Circuito de Papez (memória límbica)',c:'#4ade80',
+ d:'Circuito em alça: hipocampo → fórnix → corpos mamilares → trato mamilotalâmico → núcleo anterior do tálamo → giro do cíngulo → córtex entorrinal e para-hipocampal → hipocampo.',
+ fn:'Proposto em 1937 como a base das emoções; hoje é entendido sobretudo como circuito da memória episódica.',
+ cl:'Lesões em qualquer ponto causam amnésia, como na síndrome de Wernicke-Korsakoff (corpos mamilares) e no Alzheimer (hipocampo e entorrinal).',
+ r:{hippocampus:'Codifica a memória e sai pelo fórnix',mammillary:'Estação do fórnix',thalamus:'Núcleo anterior do tálamo',acc:'Giro do cíngulo, porção anterior',pcc:'Giro do cíngulo, porção posterior e retroesplenial',temporal:'Córtices entorrinal e para-hipocampal'},
+ s:[['hippocampus','mammillary'],['mammillary','thalamus'],['thalamus','acc'],['acc','pcc'],['pcc','temporal'],['temporal','hippocampus']],
+ ref:['pPap','r44']},
+bg:{n:'Núcleos da base: vias direta e indireta',c:'#f472b6',
+ d:'Alça córtex → estriado → globo pálido → tálamo → córtex. A via direta (receptores D1) libera o movimento desejado; a indireta (receptores D2, pelo globo pálido externo e pelo núcleo subtalâmico) freia os concorrentes. A dopamina da substância negra facilita a direta e inibe a indireta.',
+ fn:'Selecionar e iniciar movimentos, formar hábitos e alternar comportamentos.',
+ cl:'Pouca dopamina (Parkinson) ou bloqueio de D2 (antipsicóticos) favorecem a via indireta: lentidão e rigidez. Estímulo dopaminérgico excessivo gera discinesias.',
+ r:{motor:'Envia o comando ao estriado e ao subtalâmico',premotor:'Planejamento do movimento',striatum:'Entrada: neurônios D1 (direta) e D2 (indireta)',gp:'Saída inibitória sobre o tálamo',stn:'Freio excitatório da via indireta',sn:'Dopamina que regula as duas vias',thalamus:'Devolve ao córtex o movimento liberado'},
+ s:[['motor','striatum'],['premotor','striatum'],['striatum','gp'],['gp','stn'],['stn','gp'],['gp','thalamus'],['thalamus','motor'],['sn','striatum'],['motor','stn']],
+ ref:['pBg','r40']},
+fear:{n:'Circuito do medo e da ansiedade',c:'#ef4444',
+ d:'A amígdala recebe sinais rápidos do tálamo e o contexto do hipocampo e dispara as respostas de medo; o pré-frontal ventromedial e o cingulado anterior a freiam.',
+ fn:'Detectar ameaças e preparar o corpo para lutar, fugir ou congelar; aprender e desaprender medos.',
+ cl:'Amígdala hiper-reativa e freio pré-frontal fraco nos transtornos de ansiedade, no pânico e no estresse pós-traumático. Memórias traumáticas reativam a amígdala pelo hipocampo.',
+ r:{amygdala:'Centro do circuito: detecta a ameaça',thalamus:'Entrada sensorial rápida',hippocampus:'Contexto e memória traumática',vmpfc:'Freio: apaga medos aprendidos',acc:'Avalia a ameaça e regula a emoção',insula:'Sensações corporais da ansiedade',lc:'Alerta noradrenérgico: taquicardia, tremor, sudorese',pag:'Respostas defensivas: congelar, lutar, fugir',hypothalamus:'Respostas autonômicas e hormonais'},
+ s:[['thalamus','amygdala'],['hippocampus','amygdala'],['vmpfc','amygdala'],['acc','amygdala'],['amygdala','insula'],['amygdala','lc'],['amygdala','pag'],['amygdala','hypothalamus']],
+ ref:['f3','d2']},
+arousal:{n:'Sistemas de vigília e sono',c:'#facc15',
+ d:'Núcleos do tronco, do hipotálamo e do prosencéfalo basal mantêm o córtex acordado, pelo tálamo e por projeções diretas; o hipotálamo anterior desliga esses núcleos para iniciar o sono.',
+ fn:'Manter a vigília, alternar sono e vigília e ajustar o nível de alerta.',
+ cl:'Explica por que tantos fármacos dão sono (bloqueio H1, ação GABAérgica) ou insônia (estimulantes e noradrenérgicos).',
+ r:{brainstem:'Formação reticular e núcleos colinérgicos',lc:'Noradrenalina: alerta',raphe:'Serotonina: regula sono e vigília',hypothalamus:'Histamina (tuberomamilar), orexina e o interruptor do sono',meynert:'Acetilcolina para o córtex',thalamus:'Abre ou fecha a passagem para o córtex',dlpfc:'Córtex mantido em alerta'},
+ s:[['brainstem','thalamus'],['lc','thalamus'],['raphe','thalamus'],['hypothalamus','dlpfc'],['meynert','dlpfc'],['thalamus','dlpfc'],['lc','dlpfc']],
+ ref:['r44','r48']},
+painm:{n:'Matriz da dor',c:'#fdba74',
+ d:'A dor sobe pela medula até o tálamo e se distribui pelo córtex: o somatossensorial localiza, a ínsula e o cingulado anterior dão o sofrimento. Uma via descendente, da periaquedutal ao bulbo e à medula, pode bloqueá-la.',
+ fn:'Detectar, localizar e sentir a dor, e modular sua intensidade de cima para baixo.',
+ cl:'Na dor crônica o sistema se sensibiliza e a via descendente funciona mal.',
+ r:{spinal:'Corno dorsal: primeira sinapse',thalamus:'Retransmite a dor ao córtex',s1:'Onde e quanto dói',insula:'Sensação corporal da dor',acc:'O quanto a dor incomoda',amygdala:'Medo e ansiedade ligados à dor',pag:'Inicia a via descendente analgésica',raphe:'Bulbo rostroventromedial: liga a via à medula',lc:'Reforço noradrenérgico descendente'},
+ s:[['spinal','thalamus'],['thalamus','s1'],['thalamus','insula'],['thalamus','acc'],['acc','pag'],['pag','raphe'],['raphe','spinal'],['lc','spinal']],
+ ref:['r42','cPre','cAmi']},
+vomit:{n:'Reflexo do vômito',c:'#84cc16',
+ d:'A área postrema detecta substâncias no sangue e ativa o núcleo do trato solitário, no bulbo, que coordena náusea e vômito.',
+ fn:'Proteger o organismo de toxinas.',
+ cl:'Responde pela náusea de muitos fármacos e é o alvo dos antieméticos.',
+ r:{ctz:'Detecta substâncias no sangue (D2, 5-HT3, opioides, NK1)',brainstem:'Núcleo do trato solitário: coordena o vômito'},
+ s:[['ctz','brainstem']],
+ ref:['r42']}
+};
+
+/* ---------- FÁRMACOS ---------- */
+// fx: [tipo, texto, regiões]; T terapêutico, A adverso central, P sistêmico/periférico, N observação
+const G=['Anticonvulsivantes e estabilizadores do humor','Antidepressivos','Antipsicóticos','Ansiolíticos e hipnóticos','Estimulantes e fármacos para o TDAH','Parkinson e demência','Dor e opioides'];
+const D=[
+{id:'topiramato',n:'Topiramato',g:0,c:'Anticonvulsivante; profilaxia de enxaqueca',
+m:'Age em vários alvos ao mesmo tempo: bloqueia canais de sódio voltagem-dependentes (e atua sobre canais de potássio), potencializa o GABA nos receptores GABA-A, bloqueia receptores de glutamato AMPA/cainato e inibe fracamente a anidrase carbônica. Resultado: neurônios menos excitáveis.',
+i:'Epilepsia focal e generalizada; prevenção de enxaqueca. Uso fora da bula: compulsão alimentar, perda de peso, dependência de álcool.',
+p:['thal'],
+fx:[['T','Reduz descargas epilépticas no córtex e no hipocampo',['motor','temporal','hippocampus']],
+['T','Estabiliza o circuito talamocortical (crises generalizadas)',['thalamus']],
+['T','Previne enxaqueca: menos depressão alastrante cortical e menor ativação do sistema trigeminovascular',['occipital','brainstem']],
+['A','Lentificação do pensamento, dificuldade para achar palavras, falhas de atenção e memória',['pfc','temporal','hippocampus']],
+['A','Sonolência e fadiga',['thalamus','brainstem']],
+['A','Tontura, desequilíbrio, nistagmo',['cerebellum']],
+['A','Perda de apetite e de peso',['hypothalamus']],
+['A','Alterações de humor: irritabilidade, depressão',['pfc','amygdala']],
+['P','Formigamento nas mãos e pés, acidose metabólica, cálculo renal (anidrase carbônica)',[]],
+['P','Glaucoma agudo de ângulo fechado, redução do suor e hipertermia',[]]],
+a:'Teratogênico (fenda labial/palatina). Em doses altas reduz a eficácia de anticoncepcionais hormonais. Dor ocular súbita ou visão turva exige avaliação imediata.'},
+
+{id:'valproato',n:'Ácido valproico',g:0,c:'Anticonvulsivante de amplo espectro; estabilizador do humor',
+m:'Aumenta o GABA (inibe a GABA-transaminase), bloqueia canais de sódio e canais de cálcio tipo T do tálamo, e inibe histona-desacetilases.',
+i:'Epilepsias focais e generalizadas (inclusive ausência e mioclônica), mania bipolar, prevenção de enxaqueca.',
+p:['thal'],
+fx:[['T','Controla crises focais e generalizadas no córtex',['motor','temporal','hippocampus']],
+['T','Bloqueia os canais T do tálamo e controla crises de ausência',['thalamus']],
+['T','Estabiliza o humor na mania',['pfc','amygdala']],
+['A','Tremor de postura',['cerebellum']],
+['A','Sedação',['thalamus','brainstem']],
+['A','Aumento de apetite e de peso',['hypothalamus']],
+['A','Encefalopatia por amônia alta: confusão e letargia',['pfc','thalamus']],
+['P','Lesão hepática, pancreatite, queda de plaquetas, queda de cabelo, ovários policísticos',[]]],
+a:'Altamente teratogênico (defeitos do tubo neural, prejuízo do desenvolvimento cognitivo). Evitar em mulheres que podem engravidar sem plano de prevenção. Risco hepático maior em crianças pequenas.'},
+
+{id:'carbamazepina',n:'Carbamazepina',g:0,c:'Anticonvulsivante; bloqueador de canais de sódio',
+m:'Bloqueia canais de sódio voltagem-dependentes no estado inativado, impedindo disparos repetitivos. Forte indutor enzimático (CYP3A4).',
+i:'Epilepsia focal, neuralgia do trigêmeo, mania bipolar.',
+p:[],
+fx:[['T','Controla crises focais',['temporal','motor','hippocampus']],
+['T','Alivia a neuralgia do trigêmeo (núcleo do trigêmeo no tronco)',['brainstem']],
+['T','Efeito antimaníaco',['amygdala','pfc']],
+['A','Visão dupla, tontura, ataxia',['cerebellum','brainstem']],
+['A','Sonolência',['thalamus']],
+['A','Sódio baixo por ação semelhante ao hormônio antidiurético',['hypothalamus','pituitary']],
+['A','Pode piorar crises de ausência e mioclônicas',['thalamus']],
+['P','Reações graves de pele (Stevens-Johnson; risco com HLA-B*1502), queda de glóbulos brancos, muitas interações',[]]],
+a:'Teratogênico. Reduz o efeito de muitos fármacos, incluindo anticoncepcionais.'},
+
+{id:'lamotrigina',n:'Lamotrigina',g:0,c:'Anticonvulsivante; estabilizador do humor',
+m:'Bloqueia canais de sódio voltagem-dependentes e reduz a liberação de glutamato.',
+i:'Epilepsia focal e generalizada; prevenção de episódios depressivos no transtorno bipolar.',
+p:[],
+fx:[['T','Controla crises',['motor','temporal','hippocampus']],
+['T','Previne a depressão bipolar',['pfc','amygdala','hippocampus']],
+['A','Tontura, visão dupla, ataxia',['cerebellum']],
+['A','Náusea',['ctz']],
+['A','Insônia',['thalamus']],
+['P','Manchas na pele que podem evoluir para Stevens-Johnson',[]]],
+a:'Exige aumento lento da dose. O valproato eleva seus níveis, e a dose deve ser reduzida.'},
+
+{id:'litio',n:'Lítio',g:0,c:'Estabilizador do humor',
+m:'Inibe a inositol-monofosfatase (reduz sinais do fosfoinositídeo) e a GSK-3β; aumenta fatores neurotróficos e tem efeito neuroprotetor.',
+i:'Transtorno bipolar (mania e manutenção); reduz o risco de suicídio; potencializa antidepressivos.',
+p:[],
+fx:[['T','Estabiliza o humor e reduz a mania',['pfc','amygdala','hippocampus']],
+['T','Reduz comportamento suicida',['pfc']],
+['A','Tremor fino',['cerebellum']],
+['A','Intoxicação: ataxia, fala arrastada, confusão, convulsões',['cerebellum','pfc','motor']],
+['A','Ganho de peso',['hypothalamus']],
+['A','Náusea, vômito e diarreia, sobretudo no início',['ctz']],
+['P','Urina em excesso por bloqueio do hormônio antidiurético no rim, com sede secundária; lesão renal com uso prolongado',[]],
+['P','Aumento da tireoide e hipotireoidismo, alteração de cálcio, queda de cabelo, acne',[]]],
+a:'Janela terapêutica estreita: nível eficaz em torno de 0,5 a 1 mmol/L e toxicidade acima de 1,5 mmol/L, por isso exige dosagem no sangue. Desidratação, perda de sódio, anti-inflamatórios, IECA e diuréticos elevam os níveis. Risco ao feto na gestação.'},
+
+{id:'fluoxetina',n:'Fluoxetina',g:1,c:'Antidepressivo ISRS',
+m:'Bloqueia o transportador de serotonina (SERT) e aumenta a serotonina na sinapse; com semanas, os autorreceptores 5-HT1A dessensibilizam e surgem mudanças de plasticidade.',
+i:'Depressão, TOC, bulimia, transtorno de pânico, transtorno disfórico pré-menstrual.',
+p:['sero','cstc'],
+fx:[['T','Melhora o humor e a ansiedade (após 2 a 6 semanas)',['pfc','amygdala','hippocampus','raphe']],
+['T','Reduz obsessões e compulsões',['pfc','striatum','thalamus']],
+['A','Náusea (5-HT3 na área postrema e no intestino)',['ctz']],
+['A','Insônia, inquietação ou acatisia no início',['raphe','striatum']],
+['A','Ansiedade aumentada nas primeiras semanas',['amygdala']],
+['A','Disfunção sexual (menos dopamina e efeito medular)',['hypothalamus','nac','spinal']],
+['A','Apatia ou embotamento emocional',['pfc']],
+['P','Maior risco de sangramento, sódio baixo em idosos',[]]],
+a:'Possível aumento de ideação suicida em menores de 25 anos no início. Risco de síndrome serotoninérgica em associações. Meia-vida longa; inibe a CYP2D6.'},
+
+{id:'sertralina',n:'Sertralina',g:1,c:'Antidepressivo ISRS',
+m:'Bloqueia o transportador de serotonina (SERT); inibe fracamente a recaptação de dopamina.',
+i:'Depressão, TOC, pânico, estresse pós-traumático, fobia social, transtorno disfórico pré-menstrual.',
+p:['sero','cstc'],
+fx:[['T','Melhora humor e ansiedade (após algumas semanas)',['pfc','amygdala','hippocampus','raphe']],
+['T','Reduz obsessões e compulsões',['pfc','striatum','thalamus']],
+['A','Náusea',['ctz']],
+['A','Insônia ou sonolência, inquietação inicial',['raphe']],
+['A','Disfunção sexual',['hypothalamus','nac','spinal']],
+['P','Diarreia (serotonina no intestino), sangramento, sódio baixo em idosos',[]]],
+a:'Possível aumento de ideação suicida em jovens no início. Risco de síndrome serotoninérgica em associações.'},
+
+{id:'mirtazapina',n:'Mirtazapina',g:1,c:'Antidepressivo NaSSA',
+m:'Bloqueia autorreceptores α2 e aumenta a liberação de noradrenalina e serotonina; bloqueia também 5-HT2A, 5-HT2C, 5-HT3 e H1.',
+i:'Depressão, sobretudo com insônia ou perda de apetite.',
+p:['sero','nora'],
+fx:[['T','Antidepressivo',['pfc','amygdala','hippocampus','raphe','lc']],
+['T','Melhora o sono',['hypothalamus']],
+['N','Menos náusea e menos disfunção sexual que os ISRS (bloqueio 5-HT3 e 5-HT2)',['ctz']],
+['A','Sonolência (bloqueio H1)',['hypothalamus','thalamus']],
+['A','Aumento de apetite e de peso (H1 e 5-HT2C)',['hypothalamus']],
+['P','Raramente, queda de glóbulos brancos',[]]],
+a:'Febre ou dor de garganta durante o uso merecem avaliação (risco raro de agranulocitose).'},
+
+{id:'venlafaxina',n:'Venlafaxina',g:1,c:'Antidepressivo IRSN',
+m:'Inibe a recaptação de serotonina e, em doses maiores, de noradrenalina.',
+i:'Depressão, ansiedade generalizada, pânico, fobia social. Fora da bula: dor neuropática e fogachos.',
+p:['sero','nora','pain'],
+fx:[['T','Antidepressivo e ansiolítico',['pfc','amygdala','hippocampus']],
+['T','Reforça as vias descendentes que bloqueiam a dor',['pag','spinal']],
+['A','Náusea',['ctz']],
+['A','Insônia, agitação',['lc']],
+['A','Disfunção sexual',['hypothalamus','spinal']],
+['A','Síndrome de descontinuação intensa: tontura, "choques", irritabilidade',['cerebellum','brainstem']],
+['P','Aumento da pressão arterial e sudorese',[]]],
+a:'Não suspender de forma abrupta.'},
+
+{id:'desvenlafaxina',n:'Desvenlafaxina',g:1,c:'Antidepressivo IRSN',
+m:'É o metabólito ativo da venlafaxina: inibe a recaptação de serotonina e de noradrenalina, com inibição da noradrenalina maior que a do fármaco de origem. Por já ser o metabólito, depende menos da CYP2D6, o que reduz interações.',
+i:'Depressão; transtornos de ansiedade, como os demais IRSN.',
+p:['sero','nora'],
+fx:[['T','Antidepressivo e ansiolítico',['vmpfc','acc','amygdala','hippocampus','raphe','lc']],
+['A','Náusea, sobretudo nas primeiras semanas',['ctz']],
+['A','Insônia e agitação',['lc']],
+['A','Disfunção sexual',['hypothalamus','nac','spinal']],
+['A','Síndrome de descontinuação: tontura, "choques", irritabilidade',['cerebellum','brainstem']],
+['P','Aumento da pressão arterial e da frequência cardíaca, sudorese, boca seca',[]]],
+a:'Não suspender de forma abrupta. Monitorar a pressão arterial. Risco de síndrome serotoninérgica em associações; possível aumento de ideação suicida em jovens no início.'},
+
+{id:'trazodona',n:'Trazodona',g:1,c:'Antidepressivo antagonista de serotonina e inibidor da recaptação',
+m:'Bloqueia receptores 5-HT2A e 5-HT2C e, ao mesmo tempo, inibe a recaptação de serotonina. Bloqueia também receptores H1 (sedação) e α1. Em doses baixas predomina a sedação; o efeito antidepressivo exige doses bem maiores.',
+i:'Depressão; em dose baixa, muito usada para insônia, sobretudo quando há depressão associada.',
+p:['sero'],
+fx:[['T','Induz e mantém o sono (bloqueio H1 e 5-HT2A)',['hypothalamus','thalamus','brainstem']],
+['T','Antidepressivo em doses maiores',['vmpfc','acc','amygdala','raphe']],
+['N','Pouca disfunção sexual, ao contrário dos ISRS (bloqueio 5-HT2)',['spinal']],
+['A','Sonolência diurna e lentificação, se a dose for alta demais',['thalamus','dlpfc']],
+['A','Tontura, com risco de queda em idosos',['cerebellum']],
+['A','Náusea',['ctz']],
+['P','Queda de pressão ao levantar (bloqueio α1)',[]],
+['P','Priapismo: ereção prolongada e dolorosa, rara mas uma emergência urológica',[]]],
+a:'Priapismo exige atendimento imediato. Cautela em idosos pelo risco de queda e de hipotensão.'},
+
+{id:'amitriptilina',n:'Amitriptilina',g:1,c:'Antidepressivo tricíclico',
+m:'Inibe a recaptação de serotonina e noradrenalina; também bloqueia receptores H1, muscarínicos M1, α1 e canais de sódio.',
+i:'Dor neuropática, prevenção de enxaqueca e cefaleia tensional, fibromialgia; depressão (menos usada hoje).',
+p:['sero','nora','pain'],
+fx:[['T','Alivia dor crônica pelas vias descendentes',['pag','spinal']],
+['T','Antidepressivo',['pfc','amygdala']],
+['A','Sonolência forte (bloqueio H1)',['hypothalamus']],
+['A','Confusão, falhas de memória e delirium em idosos (anticolinérgico)',['hippocampus','pfc']],
+['A','Ganho de peso',['hypothalamus']],
+['P','Boca seca, prisão de ventre, retenção urinária, visão turva, queda de pressão ao levantar',[]],
+['P','Arritmias; superdosagem pode ser fatal (bloqueio de sódio)',[]]],
+a:'Overdose potencialmente fatal. Cautela em idosos, cardiopatas e glaucoma de ângulo fechado.'},
+
+{id:'bupropiona',n:'Bupropiona',g:1,c:'Antidepressivo IRND',
+m:'Inibe a recaptação de dopamina e noradrenalina; bloqueia receptores nicotínicos.',
+i:'Depressão, cessação do tabagismo.',
+p:['meso','mcort','nora'],
+fx:[['T','Antidepressivo com mais energia e motivação',['pfc','nac','vta']],
+['T','Reduz a fissura por nicotina',['nac','vta']],
+['A','Insônia e agitação',['lc','pfc']],
+['A','Perda de apetite',['hypothalamus']],
+['A','Reduz o limiar convulsivo',['temporal','motor','hippocampus']],
+['N','Pouca disfunção sexual e pouco ganho de peso',[]],
+['P','Boca seca, tremor, aumento de pressão',[]]],
+a:'Contraindicada em epilepsia, bulimia e anorexia (risco de convulsão).'},
+
+{id:'haloperidol',n:'Haloperidol',g:2,c:'Antipsicótico típico (1ª geração)',
+m:'Bloqueia com força os receptores de dopamina D2 em todas as vias dopaminérgicas.',
+i:'Esquizofrenia, agitação psicótica, delirium, tiques graves (Tourette), náusea refratária.',
+p:['meso','mcort','nigro','tubero'],
+fx:[['T','Reduz alucinações e delírios (bloqueio D2 mesolímbico)',['nac','amygdala','vta']],
+['T','Antiemético (D2 na área postrema)',['ctz']],
+['A','Sintomas extrapiramidais: distonia aguda, parkinsonismo, acatisia',['striatum','sn']],
+['A','Discinesia tardia com uso prolongado',['striatum']],
+['A','Prolactina alta: galactorreia, falta de menstruação, disfunção sexual',['hypothalamus','pituitary']],
+['A','Apatia, falta de prazer e de motivação (sintomas negativos secundários ao bloqueio D2 mesolímbico)',['nac']],
+['A','Piora da cognição e dos sintomas negativos (bloqueio D2 mesocortical)',['pfc']],
+['A','Síndrome neuroléptica maligna: rigidez, febre, confusão',['hypothalamus','striatum']],
+['P','Prolongamento do intervalo QT',[]]],
+a:'Maior mortalidade em idosos com demência. A síndrome neuroléptica maligna é uma emergência.'},
+
+{id:'risperidona',n:'Risperidona',g:2,c:'Antipsicótico atípico (2ª geração)',
+m:'Bloqueia receptores D2 e, com mais força, 5-HT2A; também α1 e α2.',
+i:'Esquizofrenia, mania, irritabilidade no autismo, agitação.',
+p:['meso','nigro','tubero'],
+fx:[['T','Reduz alucinações e delírios',['nac','amygdala']],
+['T','Bloqueio 5-HT2A: menos sintomas extrapiramidais em doses baixas',['striatum','pfc']],
+['A','Prolactina muito alta (a hipófise fica fora da barreira)',['pituitary','hypothalamus']],
+['A','Sintomas extrapiramidais em doses maiores',['striatum','sn']],
+['A','Ganho de peso e alterações metabólicas',['hypothalamus']],
+['P','Queda de pressão ao levantar (α1)',[]]],
+a:'Maior mortalidade em idosos com demência.'},
+
+{id:'quetiapina',n:'Quetiapina',g:2,c:'Antipsicótico atípico',
+m:'Bloqueio fraco e rápido de D2; bloqueia 5-HT2A, H1 (forte) e α1. Seu metabólito norquetiapina inibe a recaptação de noradrenalina.',
+i:'Esquizofrenia, mania e depressão bipolar; adjuvante na depressão.',
+p:['meso','nora'],
+fx:[['T','Antipsicótico',['nac']],
+['T','Antidepressivo bipolar (norquetiapina)',['pfc','lc']],
+['A','Sedação forte (H1 do núcleo tuberomamilar)',['hypothalamus','thalamus']],
+['A','Ganho de peso, glicose e colesterol altos',['hypothalamus']],
+['N','Poucos sintomas extrapiramidais e pouca alteração da prolactina',['striatum','pituitary']],
+['P','Queda de pressão ao levantar (α1)',[]]],
+a:'Maior mortalidade em idosos com demência. Monitorar peso, glicose e lipídios.'},
+
+{id:'aripiprazol',n:'Aripiprazol',g:2,c:'Antipsicótico atípico (agonista parcial)',
+m:'Agonista parcial D2 e 5-HT1A; antagonista 5-HT2A. Baixa a dopamina onde está alta e eleva onde está baixa.',
+i:'Esquizofrenia, mania, adjuvante na depressão, irritabilidade no autismo, Tourette.',
+p:['meso','mcort','nigro'],
+fx:[['T','Reduz a hiperatividade da via mesolímbica',['nac','vta']],
+['T','Mantém o tônus dopaminérgico pré-frontal',['pfc']],
+['A','Acatisia (inquietação) frequente',['striatum']],
+['A','Comportamentos impulsivos: jogo, compras, compulsão',['nac']],
+['A','Insônia ou inquietação',['thalamus']],
+['N','Tende a baixar a prolactina; menos ganho de peso',['pituitary']]],
+a:'Maior mortalidade em idosos com demência. Atenção a impulsos compulsivos.'},
+
+{id:'clozapina',n:'Clozapina',g:2,c:'Antipsicótico atípico (reservado a casos resistentes)',
+m:'Bloqueio fraco e rápido de D2 (eficaz com cerca de 60% de ocupação ou menos), bloqueio forte de 5-HT2A, além de D4, H1, M1 e α1. Por que ela funciona quando os outros falham ainda não se sabe ao certo.',
+i:'Esquizofrenia resistente (após falha de pelo menos dois antipsicóticos); reduz comportamento suicida na esquizofrenia.',
+p:['meso','mcort'],
+fx:[['T','Eficaz mesmo em pacientes que não responderam a outros antipsicóticos',['nac','amygdala','pfc']],
+['N','Risco muito baixo de sintomas extrapiramidais e de aumento da prolactina',['striatum','pituitary']],
+['A','Sedação intensa (H1)',['hypothalamus','thalamus']],
+['A','Grande ganho de peso, diabetes e colesterol alto',['hypothalamus']],
+['A','Convulsões, dependentes da dose',['temporal','motor','hippocampus']],
+['P','Agranulocitose (queda grave de glóbulos brancos), rara mas potencialmente fatal',[]],
+['P','Salivação excessiva, prisão de ventre grave, miocardite',[]]],
+a:'Exige hemogramas periódicos por risco de agranulocitose. Maior mortalidade em idosos com demência.'},
+
+{id:'olanzapina',n:'Olanzapina',g:2,c:'Antipsicótico atípico',
+m:'Bloqueia receptores D2 e 5-HT2A, e também H1, M1 e α1.',
+i:'Esquizofrenia, mania e manutenção no transtorno bipolar.',
+p:['meso','nigro','tubero'],
+fx:[['T','Reduz alucinações e delírios',['nac','amygdala']],
+['T','Antimaníaco',['pfc','amygdala']],
+['A','Grande ganho de peso e alterações metabólicas',['hypothalamus']],
+['A','Sonolência (H1)',['hypothalamus','thalamus']],
+['A','Sintomas extrapiramidais em doses maiores, menos que os típicos',['striatum']],
+['A','Aumento leve a moderado da prolactina',['pituitary']],
+['P','Boca seca e prisão de ventre (anticolinérgico), tontura ao levantar',[]]],
+a:'Monitorar peso, glicose e lipídios. Maior mortalidade em idosos com demência.'},
+
+{id:'clonazepam',n:'Clonazepam',g:3,c:'Benzodiazepínico',
+m:'Modulador alostérico positivo do GABA-A: aumenta a frequência de abertura do canal de cloreto quando o GABA se liga.',
+i:'Transtorno de pânico, crises epilépticas, distúrbio comportamental do sono REM, acatisia.',
+p:[],
+fx:[['T','Reduz ansiedade e pânico (receptores com subunidade α2)',['amygdala','hippocampus','lc']],
+['T','Anticonvulsivante',['motor','temporal']],
+['T','Relaxamento muscular (subunidades α2, α3 e α5)',['spinal']],
+['A','Sonolência e sedação (subunidade α1)',['thalamus','brainstem']],
+['A','Esquecimento de fatos recentes, amnésia anterógrada (subunidades α1 e α5)',['hippocampus']],
+['A','Desequilíbrio e quedas, sobretudo em idosos',['cerebellum']],
+['A','Depressão respiratória com opioides ou álcool',['brainstem']],
+['A','Tolerância e dependência; abstinência pode causar convulsões',['vta','nac']]],
+a:'Não suspender de forma abrupta. Com opioides ou álcool, risco de depressão respiratória fatal. No Brasil, exige Notificação de Receita B (azul).'},
+
+{id:'buspirona',n:'Buspirona',g:3,c:'Ansiolítico não benzodiazepínico (azapirona)',
+m:'Agonista parcial do receptor 5-HT1A: primeiro reduz o disparo dos neurônios da rafe; com semanas, os autorreceptores dessensibilizam e a transmissão de serotonina aumenta.',
+i:'Transtorno de ansiedade generalizada.',
+p:['sero'],
+fx:[['T','Reduz a ansiedade, com efeito que leva semanas',['raphe','amygdala','hippocampus','pfc']],
+['N','Não seda, não causa amnésia nem relaxamento muscular e tem baixo risco de dependência',[]],
+['A','Tontura',['brainstem']],
+['A','Náusea',['ctz']],
+['A','Nervosismo, cefaleia',['pfc']]],
+a:'Não alivia crises agudas de ansiedade nem a abstinência de benzodiazepínicos.'},
+
+{id:'zolpidem',n:'Zolpidem',g:3,c:'Hipnótico "Z"',
+m:'Modulador positivo seletivo do GABA-A com subunidade α1.',
+i:'Insônia de curto prazo.',
+p:[],
+fx:[['T','Induz o sono',['thalamus','hypothalamus','brainstem']],
+['A','Amnésia anterógrada',['hippocampus']],
+['A','Comportamentos complexos durante o sono: sonambulismo, comer ou dirigir dormindo',['pfc']],
+['A','Sonolência na manhã seguinte e pior desempenho ao dirigir',['pfc','cerebellum']],
+['A','Tolerância e dependência',['vta','nac']]],
+a:'Interromper se houver comportamentos complexos durante o sono. Mulheres e idosos usam doses menores. Desde 1º de agosto de 2024, a Anvisa exige Notificação de Receita B (azul) para qualquer dose de zolpidem.'},
+
+{id:'metilfenidato',n:'Metilfenidato',g:4,c:'Psicoestimulante',
+m:'Bloqueia os transportadores de dopamina (DAT) e noradrenalina (NET), aumentando esses neurotransmissores na sinapse.',
+i:'TDAH, narcolepsia.',
+p:['mcort','meso','nigro','nora','cstc'],
+fx:[['T','Melhora atenção, funções executivas e controle de impulsos',['pfc']],
+['T','Reduz hiperatividade e impulsividade (circuito frontoestriatal)',['striatum','pfc']],
+['A','Perda de apetite',['hypothalamus']],
+['A','Insônia',['lc','hypothalamus']],
+['A','Ansiedade e irritabilidade',['amygdala']],
+['A','Pode desencadear ou piorar tiques',['striatum']],
+['A','Potencial de abuso',['nac','vta']],
+['P','Aumento da frequência cardíaca e da pressão',[]]],
+a:'Avaliar risco cardiovascular. Medicamento entorpecente controlado pelo potencial de abuso (Notificação de Receita A, amarela).'},
+
+{id:'lisdexanfetamina',n:'Lisdexanfetamina',g:4,c:'Psicoestimulante (pró-fármaco da anfetamina)',
+m:'É a d-anfetamina ligada ao aminoácido lisina: um pró-fármaco inativo que só vira anfetamina depois de clivado por enzimas no organismo. A anfetamina liberada faz os transportadores funcionarem ao contrário, despejando dopamina e noradrenalina na sinapse, e esvazia as vesículas pela VMAT-2.',
+i:'TDAH; em alguns países, transtorno de compulsão alimentar periódica.',
+p:['mcort','meso','nigro','nora','cstc'],
+fx:[['T','Melhora atenção, funções executivas e memória de trabalho',['dlpfc','ppc']],
+['T','Reduz impulsividade e hiperatividade (circuito frontoestriatal)',['striatum','rifg','dlpfc']],
+['N','A ativação lenta, por depender da clivagem, torna o início mais gradual e, acredita-se, reduz o potencial de abuso em relação à anfetamina comum',['nac','vta']],
+['A','Perda de apetite e de peso',['hypothalamus']],
+['A','Insônia',['lc','hypothalamus']],
+['A','Ansiedade, irritabilidade e efeito rebote no fim do dia',['amygdala','vmpfc']],
+['A','Pode desencadear ou piorar tiques',['striatum']],
+['A','Em doses altas, sintomas psicóticos',['nac']],
+['A','Potencial de abuso e de dependência',['nac','vta']],
+['P','Aumento da frequência cardíaca e da pressão arterial, boca seca',[]]],
+a:'Avaliar risco cardiovascular antes de iniciar. No Brasil, integra a lista A3 e exige Notificação de Receita A (amarela).'},
+
+{id:'atomoxetina',n:'Atomoxetina',g:4,c:'Inibidor seletivo da recaptação de noradrenalina (não estimulante)',
+m:'Bloqueia seletivamente o transportador de noradrenalina (NET). No córtex pré-frontal o NET também recolhe dopamina, então a atomoxetina aumenta as duas ali, sem elevar a dopamina no núcleo accumbens: por isso não produz euforia nem reforço.',
+i:'TDAH, em crianças e adultos. Opção quando há tiques, ansiedade, risco de abuso ou má tolerância aos estimulantes.',
+p:['nora','mcort','cstc'],
+fx:[['T','Melhora atenção e funções executivas',['dlpfc','ppc']],
+['T','Melhora o controle de impulsos',['rifg','striatum']],
+['N','Age de forma contínua ao longo do dia e leva de 4 a 6 semanas para o efeito pleno, ao contrário dos estimulantes',['lc']],
+['N','Sem potencial de abuso, porque não aumenta a dopamina no circuito de recompensa',['nac']],
+['A','Sonolência ou, em outras pessoas, insônia',['thalamus','lc']],
+['A','Perda de apetite',['hypothalamus']],
+['A','Irritabilidade e alterações de humor',['amygdala','vmpfc']],
+['A','Raramente, sintomas psicóticos ou maníacos',['nac']],
+['P','Náusea e dor abdominal',[]],
+['P','Aumento da frequência cardíaca e da pressão arterial, boca seca, retenção urinária e disfunção sexual',[]]],
+a:'Tem advertência de caixa-preta do FDA por maior risco de ideação suicida em crianças e adolescentes: monitorar nas primeiras semanas e nas mudanças de dose. Suspender e não reintroduzir se surgir icterícia ou sinal laboratorial de lesão hepática. No Brasil, integra a lista A3 e exige Notificação de Receita A (amarela).'},
+
+{id:'levodopa',n:'Levodopa + carbidopa',g:5,c:'Precursor de dopamina',
+m:'A levodopa atravessa a barreira e vira dopamina; a carbidopa impede essa conversão fora do cérebro, reduzindo efeitos periféricos.',
+i:'Doença de Parkinson.',
+p:['nigro','meso'],
+fx:[['T','Melhora lentidão, rigidez e tremor',['striatum','sn','motor']],
+['A','Discinesias (movimentos involuntários) com anos de uso',['striatum']],
+['A','Flutuações motoras: fim de dose e "on-off"',['striatum']],
+['A','Alucinações, sobretudo visuais, e psicose',['nac','occipital']],
+['A','Comportamentos impulsivos (mais comuns com agonistas dopaminérgicos)',['nac']],
+['A','Náusea',['ctz']],
+['P','Queda de pressão ao levantar',[]]],
+a:'Não suspender de forma abrupta (risco de quadro semelhante à síndrome neuroléptica maligna).'},
+
+{id:'donepezila',n:'Donepezila',g:5,c:'Inibidor da acetilcolinesterase',
+m:'Inibe a enzima que degrada a acetilcolina, aumentando a acetilcolina disponível.',
+i:'Doença de Alzheimer leve a grave.',
+p:['chol'],
+fx:[['T','Melhora modesta de memória, atenção e funcionalidade',['hippocampus','pfc','parietal','meynert']],
+['A','Náusea, vômito e diarreia',['ctz']],
+['A','Sonhos vívidos e insônia se tomada à noite',['brainstem','thalamus']],
+['P','Frequência cardíaca baixa e desmaio',[]],
+['P','Cãibras',[]]],
+a:'Cautela em pacientes com bradicardia ou distúrbios de condução cardíaca.'},
+
+{id:'memantina',n:'Memantina',g:5,c:'Antagonista do receptor NMDA',
+m:'Bloqueia o canal do receptor de glutamato NMDA de forma não competitiva e dependente de uso, reduzindo a ativação excessiva (excitotoxicidade) sem impedir a transmissão normal.',
+i:'Doença de Alzheimer moderada a grave, isolada ou com inibidor da acetilcolinesterase.',
+p:[],
+fx:[['T','Benefício modesto em cognição e funcionalidade',['hippocampus','pfc','temporal']],
+['A','Tontura',['cerebellum']],
+['A','Confusão, agitação e, raramente, alucinações',['pfc']],
+['A','Sonolência',['thalamus']],
+['P','Cefaleia, prisão de ventre, aumento da pressão',[]]],
+a:'Ajustar a dose na insuficiência renal.'},
+
+{id:'morfina',n:'Morfina',g:6,c:'Opioide agonista μ',
+m:'Ativa receptores opioides μ: inibe a liberação de neurotransmissores da dor e hiperpolariza neurônios.',
+i:'Dor aguda e crônica intensa, dor oncológica, dispneia em cuidados paliativos.',
+p:['pain','meso'],
+fx:[['T','Analgesia na medula e no tálamo',['spinal','thalamus']],
+['T','Ativa a via descendente que bloqueia a dor',['pag','raphe']],
+['T','Reduz o sofrimento ligado à dor',['amygdala']],
+['A','Euforia, reforço e dependência (desinibe a dopamina da ATV)',['vta','nac']],
+['A','Depressão respiratória (centros do bulbo)',['brainstem']],
+['A','Náusea e vômito',['ctz']],
+['A','Sedação',['thalamus']],
+['A','Pupilas pequenas (miose)',['brainstem']],
+['P','Prisão de ventre, retenção urinária, coceira',[]]],
+a:'Overdose: coma, pupilas puntiformes e respiração lenta. Naloxona reverte. Evitar associação com benzodiazepínicos e álcool. No Brasil, exige Notificação de Receita A (amarela).'},
+
+{id:'pregabalina',n:'Pregabalina',g:6,c:'Gabapentinoide',
+m:'Liga-se à subunidade α2δ dos canais de cálcio voltagem-dependentes e reduz a liberação de glutamato, substância P e noradrenalina.',
+i:'Dor neuropática, fibromialgia, ansiedade generalizada, adjuvante em epilepsia focal.',
+p:[],
+fx:[['T','Alivia dor neuropática',['spinal','thalamus']],
+['T','Reduz ansiedade',['amygdala']],
+['T','Adjuvante anticonvulsivante',['temporal','motor']],
+['A','Tontura e desequilíbrio',['cerebellum']],
+['A','Sonolência',['thalamus']],
+['A','Ganho de peso',['hypothalamus']],
+['A','Potencial de abuso, maior com opioides',['nac']],
+['P','Inchaço nas pernas, visão turva',[]]],
+a:'Com opioides, maior risco de depressão respiratória.'}
+];
+
+// efeitos marcados numa área ampla passam a apontar para as subdivisões dela
+for(const d of D)for(const f of d.fx)f[2]=[...new Set(f[2].flatMap(k=>MAP[k]||[k]))];
+
+/* ---------- FONTES ---------- */
+const RANG='Rang & Dale, Farmacologia, 8ª ed.';
+const FON='Fonseca, Introdução à Psicofarmacologia (Ed. Científica Digital, 2021)';
+const DES='Elisabetsky et al., Descomplicando a psicofarmacologia (Blucher, 2021)';
+const REF={
+r40:[RANG+', cap. 40 (Doenças neurodegenerativas)'],r42:[RANG+', cap. 42 (Analgésicos)'],r44:[RANG+', cap. 44 (Ansiolíticos e hipnóticos)'],
+r45:[RANG+', cap. 45 (Antiepilépticos)'],r46:[RANG+', cap. 46 (Antipsicóticos)'],r47:[RANG+', cap. 47 (Antidepressivos e estabilizadores)'],r48:[RANG+', cap. 48 (Estimulantes)'],
+f2:[FON+', cap. 2 (Antidepressivos)'],f3:[FON+', cap. 3 (Ansiedade e benzodiazepínicos)'],f4:[FON+', cap. 4 (Esquizofrenia e antipsicóticos)'],
+d2:[DES+', cap. 2 (Ansiolíticos)'],d3:[DES+', cap. 3 (Hipnóticos)'],d4:[DES+', cap. 4 (Antidepressivos e estabilizadores)'],d5:[DES+', cap. 5 (Antipsicóticos)'],
+cTop:['Cochrane: Topiramate for the prophylaxis of episodic migraine in adults (2013)','https://www.cochrane.org/evidence/CD010610_topiramate-preventing-migraine-attacks-adults'],
+cDon:['Cochrane: Donepezil for dementia due to Alzheimer’s disease (2018)','https://www.cochrane.org/evidence/CD001190_donepezil-people-dementia-due-alzheimers-disease'],
+cPre:['Cochrane: Pregabalin for neuropathic pain in adults (2019)','https://pubmed.ncbi.nlm.nih.gov/30673120/'],
+cMph:['Cochrane: Methylphenidate for children and adolescents with ADHD (2025)','https://pubmed.ncbi.nlm.nih.gov/41342306/'],
+cAmi:['Cochrane: Amitriptyline for neuropathic pain in adults (2015)','https://pubmed.ncbi.nlm.nih.gov/26146793/'],
+cLi:['Cochrane: Lithium for maintenance treatment of mood disorders','https://www.cochrane.org/CD003013/'],
+pEpi:['Ministério da Saúde: PCDT Epilepsia (Portaria Conjunta nº 17/2018)','https://www.gov.br/conitec/pt-br/midias/protocolos/resumidos/PCDT_Resumido_Epilepsia_final.pdf'],
+pEsq:['Ministério da Saúde: PCDT Transtorno Esquizoafetivo (2021)','https://www.gov.br/conitec/pt-br/midias/protocolos/resumidos/copy_of_PCDTResumidoTranstornoEsquizoafetivo.pdf'],
+aZol:['Anvisa: Comunicado GGMON 02/2024 (zolpidem)','https://www.gov.br/anvisa/pt-br/centraisdeconteudo/publicacoes/monitoramento/farmacovigilancia/comunicados-ggmon/comunicado-ggmon-002-2024'],
+eVal:['EMA: novas medidas para evitar exposição ao valproato na gravidez (2018)','https://www.ema.europa.eu/system/files/documents/referral/wc500250216_pt.pdf'],
+rename:['Ministério da Saúde: Rename 2024','https://www.gov.br/saude/pt-br/composicao/sectics/rename'],
+cMen:['Menon: Large-scale brain networks and psychopathology: a unifying triple network model (2011)','https://pubmed.ncbi.nlm.nih.gov/21908230/'],
+pAna:['Anacker et al.: The glucocorticoid receptor: pivot of depression and of antidepressant treatment? (2011)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3513407'],
+pPap:['Bubb, Kinnavane & Aggleton: Hippocampal-diencephalic-cingulate networks for memory and emotion (2017)','https://pmc.ncbi.nlm.nih.gov/articles/PMC5608081'],
+pBg:['Fazl & Fleisher: Anatomy, physiology and clinical syndromes of the basal ganglia (2018)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6039104'],
+fLang:['Dick et al.: correntes dorsal e ventral da linguagem (Neuroscientist, 2014)','https://journals.sagepub.com/doi/10.1177/1073858413513502'],
+cTpmF:['Yasuda et al.: efeito do topiramato na ressonância funcional cognitiva (2013)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3725414'],
+nice87:['NICE: TDAH, diagnóstico e tratamento (diretriz NG87)','https://www.nice.org.uk/guidance/ng87'],
+cTraz:['Cochrane: Antidepressants for insomnia in adults (2018)','https://www.cochrane.org/evidence/CD010753'],
+lCip:['Cortese et al.: eficácia e tolerância comparadas dos fármacos para TDAH, meta-análise em rede (Lancet Psychiatry, 2018)','https://www.thelancet.com/journals/lanpsy/article/PIIS2215-0366(18)30269-4/fulltext'],
+mDesv:['Laoutidis & Kioulos: desvenlafaxina no tratamento agudo da depressão, revisão sistemática com meta-análise (2015)','https://www.thieme-connect.com/products/ejournals/html/10.1055/s-0035-1555879'],
+fAto:['FDA: bula da atomoxetina (Strattera), advertência de caixa-preta','https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/021411s053lbl.pdf'],
+aA3:['CFM: parecer sobre prescrição de medicamentos da lista A3 para TDAH (2024)','https://sistemas.cfm.org.br/normas/arquivos/pareceres/PE/2024/11_2024.pdf'],
+cTpmE:['Wandschneider et al.: topiramato e zonisamida nas redes frontoparietais (2017)','https://pmc.ncbi.nlm.nih.gov/articles/PMC5373787']
+};
+// e: o que a evidência mostra; r: fontes
+const SRC={
+topiramato:{e:'Na prevenção da enxaqueca episódica, reduziu em média cerca de 1,2 crise por mês em relação ao placebo e dobrou a chance de cortar as crises pela metade; 100 mg/dia não ficou atrás de 200 mg/dia. Consta no PCDT de Epilepsia do SUS.',r:['r45','cTop','pEpi']},
+valproato:{e:'Desde 2018 as agências europeias o contraindicam em meninas e mulheres que podem engravidar, salvo dentro de um programa de prevenção da gravidez.',r:['r45','d4','eVal','pEpi']},
+carbamazepina:{r:['r45','d4','pEpi']},
+lamotrigina:{r:['r45','d4','pEpi']},
+litio:{e:'Mais eficaz que placebo para prevenir recaídas no transtorno bipolar; os estudos sugerem também menor risco de suicídio.',r:['r47','d4','cLi']},
+fluoxetina:{r:['r47','f2','d4']},
+sertralina:{r:['r47','f2','d4']},
+venlafaxina:{r:['r47','f2','d4']},
+amitriptilina:{e:'Primeira linha tradicional na dor neuropática, mas a revisão Cochrane encontrou só estudos pequenos e antigos: estima alívio em cerca de 1 a cada 4 pessoas a mais que o placebo, com evidência de baixa qualidade.',r:['r47','r42','cAmi']},
+bupropiona:{r:['r47','f2','d4']},
+mirtazapina:{r:['r47','d4']},
+haloperidol:{r:['r46','f4','d5']},
+risperidona:{r:['r46','f4','d5','pEsq']},
+quetiapina:{r:['r46','f4','d5','pEsq']},
+aripiprazol:{r:['r46','f4','d5']},
+clozapina:{e:'É o único antipsicótico com superioridade clara nos casos resistentes; o protocolo do SUS a reserva para quem não respondeu a outros antipsicóticos.',r:['r46','d5','pEsq']},
+olanzapina:{e:'Junto com a clozapina, é um dos antipsicóticos com maior tendência a ganho de peso e alterações metabólicas.',r:['r46','d5','pEsq']},
+clonazepam:{r:['r44','f3','d2']},
+buspirona:{r:['r44','d2']},
+zolpidem:{r:['r44','d3','aZol']},
+metilfenidato:{e:'É a primeira escolha para crianças a partir de 5 anos e adolescentes na diretriz NG87 do NICE, e uma das duas primeiras escolhas em adultos, junto com a lisdexanfetamina. As revisões Cochrane (2023 e atualização de 2025) concluíram que ele pode melhorar sintomas de TDAH avaliados por professores, sem aumento claro de efeitos graves em até seis meses, mas com mais efeitos leves, como insônia e perda de apetite. A certeza da evidência é baixa.',r:['r48','cMph','nice87','lCip']},
+levodopa:{r:['r40']},
+donepezila:{e:'Após 6 meses, pessoas com Alzheimer leve a grave tiveram pequenos ganhos em cognição e nas atividades do dia a dia; náusea, vômito e diarreia foram os efeitos mais comuns.',r:['r40','cDon']},
+memantina:{r:['r40']},
+morfina:{r:['r42']},
+desvenlafaxina:{e:'É o metabólito ativo da venlafaxina e também tem efeito antidepressivo; como os demais IRSN, é usada também em transtornos de ansiedade. Não tem revisão Cochrane própria: a base principal é uma revisão sistemática com meta-análise dos ensaios no episódio depressivo agudo, e parte dos pacientes teve aumento clinicamente relevante da pressão arterial.',r:['r47','d4','mDesv']},
+trazodona:{e:'Combina bloqueio de 5-HT2A e 5-HT2C com inibição da recaptação de serotonina; o bloqueio de H1 explica a sedação. O uso para insônia é fora de bula e a revisão Cochrane de antidepressivos para insônia encontrou, em dose baixa e por poucas semanas, apenas uma pequena melhora na qualidade do sono, com evidência de baixa qualidade e mais efeitos adversos que o placebo: sensação de ressaca pela manhã, boca seca e sede. Não há dados que apoiem o uso prolongado.',r:['r47','d4','cTraz']},
+lisdexanfetamina:{e:'Pró-fármaco inativo: só libera a d-anfetamina depois de clivado no organismo, o que torna o início mais lento e, acredita-se, reduz o potencial de abuso. A diretriz NG87 do NICE a coloca, junto com o metilfenidato, como primeira escolha em adultos; em crianças a partir de 5 anos e adolescentes, entra quando seis semanas de metilfenidato em dose adequada não trouxeram benefício suficiente.',r:['r48','nice87','lCip','aA3']},
+atomoxetina:{e:'Inibidor altamente seletivo da recaptação de noradrenalina, aprovado para o TDAH; como antidepressivo mostrou eficácia menor que a dos tricíclicos. Pela diretriz NG87 do NICE, não é primeira escolha: entra quando a pessoa não tolera metilfenidato ou lisdexanfetamina, ou quando seis semanas de cada um deles não funcionaram. O NICE também orienta monitorar disfunção sexual em adolescentes e adultos e não pedir exames de rotina, incluindo prova de função hepática, sem uma indicação clínica.',r:['r47','r48','d4','nice87','lCip','fAto','aA3']},
+pregabalina:{e:'Benefício real, mas para uma parte dos pacientes: na neuralgia pós-herpética e na neuropatia diabética, a dor caiu um terço ou mais em 5 a 6 de cada 10 pessoas, contra 4 a 5 de cada 10 com placebo. Tontura e sonolência foram mais frequentes.',r:['r45','r42','cPre']}
+};
+
+/* ---------- ESTADO E UI ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL={T:'#2dd4bf',A:'#fb7185',B:'#fbbf24',N:'#cbd5e1',S:'#7dd3fc'};
+let drug=null,fxSel=-1,regSel=null,netSel=null,panel='d',tab='d',showPaths=true,showLab=true;
+const RK=[['c','Córtex'],['d','Estruturas profundas e núcleos'],['s','Tronco, cerebelo e medula']];
+
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(),hit=s=>!q||s.toLowerCase().includes(q);
+  let h='';
+  if(tab==='d'){
+    h=G.map((g,gi)=>{
+      const ds=D.filter(d=>d.g===gi&&hit(d.n+' '+d.c+' '+g));
+      if(!ds.length)return'';
+      return `<div class="grp">${esc(g)}</div>`+ds.map(d=>`<button class="drug${drug===d?' on':''}" data-d="${d.id}">${esc(d.n)}<small>${esc(d.c)}</small></button>`).join('');
+    }).join('')||'<p class="grp">Nenhum fármaco encontrado.</p>';
+  }else if(tab==='n'){
+    h=Object.entries(N).filter(([k,x])=>hit(x.n+' '+x.d)).map(([k,x])=>`<button class="drug${netSel===k?' on':''}" data-n="${k}"><i style="background:${x.c}"></i>${esc(x.n)}<small>${esc(x.fn)}</small></button>`).join('')||'<p class="grp">Nenhuma rede encontrada.</p>';
+  }else{
+    h=RK.map(([kind,title])=>{
+      const rs=Object.entries(R).filter(([k,r])=>r.k===kind&&hit(r.n+' '+r.f));
+      if(!rs.length)return'';
+      return `<div class="grp">${esc(title)}</div>`+rs.map(([k,r])=>`<button class="drug${regSel===k?' on':''}" data-r="${k}">${esc(r.n)}</button>`).join('');
+    }).join('')||'<p class="grp">Nenhuma área encontrada.</p>';
+  }
+  $('#drugs').innerHTML=h;
+}
+function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));renderList();}
+const rn=k=>R[k].n;
+function fxType(t){return t==='T'?'T':t==='A'?'A':t==='N'?'N':null}
+
+// barra que mostra o que mais está em destaque junto
+function xbar(){
+  const it=[];
+  if(panel!=='d'&&drug)it.push(['d','F\u00e1rmaco',drug.n]);
+  if(panel!=='n'&&netSel)it.push(['n','Rede',N[netSel].n]);
+  if(panel!=='r'&&regSel)it.push(['r','\u00c1rea',R[regSel].n]);
+  return it.map(([k,rot,nome])=>`<div class="xsel"><span class="lbl" style="display:inline">${rot} em destaque</span> <b>${esc(nome)}</b> <button data-clear="${k}">limpar</button></div>`).join('');
+}
+// efeitos do fármaco em destaque que caem num conjunto de áreas
+function fxIn(keys,titulo){
+  if(!drug)return'';
+  const hits=drug.fx.filter(f=>f[2].some(k=>keys.has(k)));
+  return `<h3>${esc(drug.n)} ${titulo}</h3>`+(hits.length?hits.map(f=>{const c=f[0]==='T'?COL.T:f[0]==='A'?COL.A:'#64748b';
+    return `<div class="fx p" style="--c:${c}">${esc(f[1])}<span class="rg">${f[2].filter(k=>keys.has(k)).map(rn).map(esc).join(' \u00b7 ')}</span></div>`}).join('')
+    :'<p class="lbl">Nenhum efeito marcado deste f\u00e1rmaco cai aqui.</p>');
+}
+
+function renderDrug(){
+  const d=drug,regs=[...new Set(d.fx.flatMap(f=>f[2]))],src=SRC[d.id]||{};
+  const sec=(title,types)=>{const it=d.fx.map((f,i)=>[f,i]).filter(([f])=>types.includes(f[0]));if(!it.length)return'';
+    return `<h3>${title}</h3>`+it.map(([f,i])=>{const c=f[0]==='T'?COL.T:f[0]==='A'?COL.A:'#64748b';
+      return f[2].length?`<button class="fx${fxSel===i?' on':''}" data-fx="${i}" style="--c:${c}">${esc(f[1])}<span class="rg">${f[2].map(rn).map(esc).join(' · ')}</span></button>`
+      :`<div class="fx p" style="--c:${c}">${esc(f[1])}</div>`}).join('')};
+  $('#det').innerHTML=`<h2>${esc(d.n)}</h2><div class="cls">${esc(d.c)}</div>
+  ${xbar()}
+  <p><span class="lbl">Mecanismo</span>${esc(d.m)}</p>
+  <p><span class="lbl">Principais usos</span>${esc(d.i)}</p>
+  ${d.a?`<div class="alert">${esc(d.a)}</div>`:''}
+  <p class="lbl" style="margin-top:14px">Toque num efeito para ver só as áreas responsáveis por ele. As marcações deste fármaco continuam visíveis ao escolher uma rede ou uma área.</p>
+  ${sec('Efeitos terapêuticos',['T'])}${sec('Efeitos adversos no sistema nervoso',['A'])}${sec('Observações',['N'])}${sec('Efeitos fora do sistema nervoso',['P'])}
+  ${d.p.length?`<h3>Vias e circuitos</h3>`+d.p.map(k=>`<div class="path"><i style="background:${P[k].c}"></i><div><b>${esc(P[k].n)}</b><br><span class="lbl">${esc(P[k].d)}</span></div></div>`).join(''):'<h3>Vias e circuitos</h3><p class="lbl">Ação difusa (por exemplo, sobre receptores GABA-A ou canais iônicos presentes em quase todo o encéfalo), sem uma via única.</p>'}
+  <h3>Áreas envolvidas</h3><div class="chips">${regs.map(r=>`<button class="chip" data-r="${r}">${esc(rn(r))}</button>`).join('')}</div>
+  ${src.e?`<h3>O que a evidência mostra</h3><p>${esc(src.e)}</p>`:''}
+  ${(src.r||[]).length?`<h3>Fontes</h3><ul class="refs">${src.r.map(k=>REF[k]).map(([t,u])=>`<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`).join('')}</ul>`:''}
+  <p class="note">Material educativo e simplificado. O modelo é esquemático, as estruturas não estão em escala e as ligações entre área e efeito resumem mecanismos que nem sempre são totalmente conhecidos. Não substitui bula, prescrição ou avaliação médica.</p>`;
+}
+
+function renderNet(){
+  const x=N[netSel],roles=Object.entries(x.r).filter(([k])=>R[k]);
+  const keys=new Set(Object.keys(x.r));
+  const ds=D.filter(d=>d.fx.some(f=>f[2].some(k=>keys.has(k))));
+  $('#det').innerHTML=`<h2>${esc(x.n)}</h2><div class="cls" style="color:${x.c}">Rede neural</div>
+  ${xbar()}
+  <p>${esc(x.d)}</p>
+  <p><span class="lbl">Para que serve</span>${esc(x.fn)}</p>
+  <p><span class="lbl">Quando falha</span>${esc(x.cl)}</p>
+  <h3>Quem faz o quê</h3>
+  <dl class="role">${roles.map(([k,v])=>`<dt><button data-r="${k}">${esc(R[k].n)}</button></dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  ${fxIn(keys,'nesta rede')}
+  <h3>Fármacos com efeitos em áreas desta rede</h3>
+  <p class="lbl">Lista gerada a partir das áreas marcadas em cada fármaco; ainda não é uma descrição do efeito sobre a rede em si.</p>
+  <div class="chips">${ds.map(d=>`<button class="chip" data-d="${d.id}"${d===drug?' style="border-color:var(--acc);color:var(--acc)"':''}>${esc(d.n)}</button>`).join('')}</div>
+  ${(x.ref||[]).length?`<h3>Fontes</h3><ul class="refs">${x.ref.filter(k=>REF[k]).map(k=>REF[k]).map(([t,u])=>`<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`).join('')}</ul>`:''}
+  <p class="note">Material educativo e simplificado. Os limites entre redes não são exatos: uma mesma área participa de várias redes, e o desenho no modelo 3D é esquemático, fora de escala.</p>`;
+}
+
+function renderRegion(){
+  const r=R[regSel];
+  const hits=D.map(d=>[d,d.fx.filter(f=>f[2].includes(regSel))]).filter(x=>x[1].length);
+  const paths=Object.values(P).filter(p=>p.s.some(s=>s.includes(regSel)));
+  $('#det').innerHTML=`<h2>${esc(r.n)}</h2><div class="cls">Estrutura do encéfalo</div>
+  ${xbar()}
+  <p><span class="lbl">Para que serve</span>${esc(r.f)}</p>
+  ${Object.entries(N).filter(([k,x])=>x.r[regSel]).length?'<h3>Redes de que participa</h3>'+Object.entries(N).filter(([k,x])=>x.r[regSel]).map(([k,x])=>`<div class="path"><i style="background:${x.c}"></i><div><button class="role-link" data-n="${k}" style="border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;text-underline-offset:2px">${esc(x.n)}</button><br><span class="lbl">${esc(x.r[regSel])}</span></div></div>`).join(''):''}
+  ${paths.length?'<h3>Vias que passam aqui</h3>'+paths.map(p=>`<div class="path"><i style="background:${p.c}"></i><div><b>${esc(p.n)}</b></div></div>`).join(''):''}
+  ${drug?fxIn(new Set([regSel]),'nesta estrutura'):''}
+  <h3>Fármacos que agem aqui</h3>
+  <div class="dlist">${hits.length?hits.map(([d,fs])=>`<button class="drug${d===drug?' on':''}" data-d="${d.id}">${esc(d.n)}${fs.map(f=>`<small style="color:${f[0]==='T'?COL.T:f[0]==='A'?COL.A:'#94a3b8'}">${esc(f[1])}</small>`).join('')}</button>`).join(''):'<p class="lbl">Nenhum fármaco da lista tem efeito marcado nesta estrutura.</p>'}</div>
+  <p class="note">Modelo esquemático, fora de escala. Material educativo.</p>`;
+}
+
+// fármaco, rede e área convivem: escolher um não apaga os outros, para que as marcações se sobreponham
+function renderPanel(){
+  if(panel==='n'&&netSel)renderNet();
+  else if(panel==='r'&&regSel)renderRegion();
+  else if(panel==='d'&&drug)renderDrug();
+  else if(netSel){panel='n';renderNet();}
+  else if(regSel){panel='r';renderRegion();}
+  else if(drug){panel='d';renderDrug();}
+  else $('#det').innerHTML='<p class="lbl">Escolha um f\u00e1rmaco, uma rede ou uma \u00e1rea.</p>';
+}
+function selectDrug(id){drug=D.find(d=>d.id===id)||null;fxSel=-1;panel='d';
+  if(drug){try{history.replaceState(null,'','#'+drug.id)}catch(e){}}renderPanel();renderList();refresh();}
+function selectRegion(k){regSel=k;netSel=null;fxSel=-1;panel='r';renderPanel();renderList();refresh();}
+function selectNet(k){netSel=k;regSel=null;fxSel=-1;panel='n';renderPanel();renderList();refresh();}
+function clearSel(w){
+  if(w==='f'){fxSel=-1;renderPanel();refresh();return;}
+  if(w==='d'){drug=null;fxSel=-1;}else if(w==='n')netSel=null;else regSel=null;
+  if(panel===w)panel='';renderPanel();renderList();refresh();}
+
+$('#q').addEventListener('input',renderList);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-d],[data-fx],[data-r],[data-n],[data-tab],[data-clear]');if(!b)return;
+  if(b.dataset.clear)clearSel(b.dataset.clear);
+  else if(b.dataset.tab)setTab(b.dataset.tab);
+  else if(b.dataset.n)selectNet(b.dataset.n);
+  else if(b.dataset.d)selectDrug(b.dataset.d);
+  else if(b.dataset.fx){const i=+b.dataset.fx;fxSel=fxSel===i?-1:i;renderPanel();refresh();}
+  else if(b.dataset.r)selectRegion(b.dataset.r);
+});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(D.some(d=>d.id===h)&&(!drug||drug.id!==h))selectDrug(h)});
+
+function status(){
+  const m={};
+  if(drug){
+    const list=fxSel>=0?[drug.fx[fxSel]]:drug.fx;
+    for(const f of list){const t=fxType(f[0]);if(!t)continue;
+      for(const r of f[2]){if(!m[r]||m[r]==='N')m[r]=t;else if(t!=='N'&&m[r]!==t)m[r]='B';}}
+  }
+  if(netSel){for(const k of Object.keys(N[netSel].r))if(R[k]&&!m[k])m[k]='S';}
+  else if(regSel&&!m[regSel])m[regSel]='S';
+  return m;
+}
+function activePaths(){
+  const out=drug?drug.p.map(k=>P[k]):[];
+  if(netSel)out.push(N[netSel]);
+  else if(regSel&&!drug)out.push(...Object.values(P).filter(p=>p.s.some(s=>s.includes(regSel))));
+  return out;
+}
+
+/* ---------- 3D ---------- */
+// legenda sobre o modelo: o que está escolhido agora
+function updateSel(){
+  const el=$('#sel');if(!el)return;
+  const it=[];
+  if(drug)it.push(['#e8edf5','F\u00e1rmaco',drug.n,'d']);
+  if(drug&&fxSel>=0)it.push([drug.fx[fxSel][0]==='T'?COL.T:drug.fx[fxSel][0]==='A'?COL.A:COL.N,'Efeito',drug.fx[fxSel][1],'f']);
+  if(netSel)it.push([N[netSel].c,'Rede',N[netSel].n,'n']);
+  if(regSel)it.push([COL.S,'\u00c1rea',R[regSel].n,'r']);
+  el.innerHTML=it.map(([c,k,v,w])=>`<div><i style="background:${c}"></i><span>${k}</span><b>${esc(v)}</b><button data-clear="${w}" title="Limpar" aria-label="Limpar ${k}">\u00d7</button></div>`).join('');
+  el.style.display=it.length?'block':'none';
+}
+let refresh3d=()=>{};
+function refresh(){updateSel();refresh3d();}
+if(!window.THREE){$('#load').textContent='Não foi possível carregar a biblioteca 3D. Verifique a conexão e recarregue.';}
+else{
+const T=THREE,cv=$('#cv'),view=cv.parentElement;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new T.Scene();
+const cam=new T.PerspectiveCamera(38,1,.1,50);
+// enquadramento: a câmera recua até caber uma esfera de raio FIT em volta do alvo,
+// qualquer que seja o tamanho do painel, em vez de ficar numa distância fixa
+const HOME=[2.7,1.1,2.5],TGT=[0,-.2,-.1],FIT=1.75;
+const tgtV=()=>new T.Vector3(...TGT);
+const homeDir=new T.Vector3(...HOME).sub(tgtV()).normalize();
+function fitDistance(){const v=cam.fov*Math.PI/180,h=2*Math.atan(Math.tan(v/2)*(cam.aspect||1.4));
+  return FIT/Math.sin(Math.max(.2,Math.min(v,h))/2);}
+function frame(){const t=tgtV();cam.position.copy(t).add(homeDir.clone().multiplyScalar(fitDistance()));}
+cam.position.set(...HOME);
+const ctl=new T.OrbitControls(cam,cv);
+ctl.target.set(...TGT);ctl.enableDamping=true;ctl.minDistance=1.2;ctl.maxDistance=14;ctl.autoRotateSpeed=1.2;
+frame();
+scene.add(new T.HemisphereLight(0xdbe7ff,0x202634,.9));
+const dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(2,3,2);scene.add(dl);
+const dl2=new T.DirectionalLight(0x88aaff,.35);dl2.position.set(-2,-1,-2);scene.add(dl2);
+
+// córtex: dois hemisférios
+// cada ponto da superfície vai para a âncora mais próxima em direção. LEFT: qual lado do modelo é o hemisfério esquerdo
+const LEFT=1;
+const ANCH=[['motor',[.4,.88,.1]],['motor',[.75,.55,.12]],['motor',[.93,.2,.14]],
+['s1',[.4,.88,-.12]],['s1',[.75,.55,-.1]],['s1',[.93,.2,-.08]],
+['premotor',[.35,.82,.4]],['premotor',[.78,.42,.42]],['premotor',[-.55,.8,.15]],
+['dlpfc',[.55,.55,.66]],['dlpfc',[.25,.75,.65]],['dlpfc',[.2,.25,.95]],
+['broca',[.85,.02,.5],'L'],['rifg',[.85,.02,.5],'R'],
+['ofc',[.4,-.55,.72]],['ofc',[-.35,-.7,.6]],
+['auditory',[.97,-.12,-.05]],['wernicke',[.88,-.05,-.42],'L'],['rtpj',[.88,-.05,-.42],'R'],
+['temporal',[.78,-.6,.1]],['temporal',[.55,-.78,-.3]],['temporal',[.6,-.55,.55]],['temporal',[-.2,-.95,-.2]],
+['ipl',[.78,.35,-.5]],['ppc',[.4,.8,-.45]],
+['occipital',[.45,.15,-.88]],['occipital',[-.55,.15,-.82]],['occipital',[.1,-.5,-.85]],
+['vmpfc',[-.75,-.15,.62]],['acc',[-.8,.4,.42]],['acc',[-.95,.05,.2]],['pcc',[-.8,.42,-.4]],['pcc',[-.5,.8,-.35]],['pcc',[-.95,.05,-.2]]];
+for(const a of ANCH){const v=a[1],L=Math.hypot(v[0],v[1],v[2]);a[1]=[v[0]/L,v[1]/L,v[2]/L];}
+function parcel(dx,dy,dz,side){let best='temporal',bv=-2;
+  for(const[k,v,t]of ANCH){if(t&&((t==='L')!==(side===LEFT)))continue;
+    const s=dx*v[0]+dy*v[1]+dz*v[2];if(s>bv){bv=s;best=k}}
+  return best;}
+const shells=[];
+for(const side of[1,-1]){
+  const g=new T.SphereGeometry(1,110,74),pos=g.attributes.position,n=pos.count;
+  const lob=new Array(n),col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const dx=pos.getX(i),dy=pos.getY(i),dz=pos.getZ(i);
+    let x=dx>0?dx*.86:dx*.2,y=dy*.7,z=dz*1.13;
+    if(dz>0)x*=1-.14*dz;
+    if(y<0)y*=.72;
+    y-=Math.max(0,-dy)*Math.max(0,dx)*.32*Math.exp(-((dz-.12)**2)/.22);
+    let X=.23+x,Y=.27+y,Z=z;
+    const nz=(dx>-.2&&Y>-.35)?.028*(Math.sin(10*X+3*Z)*Math.sin(9*Y+4*X)+.7*Math.sin(14*Z+6*Y)):0;
+    const l=Math.hypot(dx,dy,dz)||1;X+=dx/l*nz;Y+=dy/l*nz;Z+=dz/l*nz;
+    pos.setXYZ(i,X*side,Y,Z);lob[i]=parcel(dx,dy,dz,side);
+  }
+  g.computeVertexNormals();
+  g.setAttribute('color',new T.BufferAttribute(col,3));
+  if(side<0){const idx=g.index.array;for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}g.computeVertexNormals();}
+  const mat=new T.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false,shininess:25,side:T.FrontSide});
+  const m=new T.Mesh(g,mat);m.renderOrder=5;m.userData={shell:1,lob};scene.add(m);shells.push(m);
+}
+
+// estruturas profundas
+const meshes={},deep=[];
+function addMesh(k,geo,p){const mat=new T.MeshStandardMaterial({color:0x8090a8,roughness:.55,metalness:.05,transparent:true,opacity:.9});
+  const m=new T.Mesh(geo,mat);m.position.set(...p);m.userData.region=k;scene.add(m);(meshes[k]=meshes[k]||[]).push(m);deep.push(m);return m;}
+const sph=new T.SphereGeometry(1,28,20);
+for(const[k,r]of Object.entries(R)){if(r.k!=='d')continue;
+  for(const s of r.b?[1,-1]:[1]){const m=addMesh(k,sph,[r.p[0]*s,r.p[1],r.p[2]]);m.scale.set(...r.s);if(r.rx)m.rotation.x=r.rx;m.renderOrder=2;}}
+// tronco
+const bsCurve=new T.CatmullRomCurve3([[0,-.02,-.12],[0,-.4,-.24],[0,-.75,-.36],[0,-1.06,-.46]].map(a=>new T.Vector3(...a)));
+const bs=addMesh('brainstem',new T.TubeGeometry(bsCurve,40,.15,20,false),[0,0,0]);
+bs.material.opacity=.4;bs.material.depthWrite=false;bs.renderOrder=4;
+const spCurve=new T.CatmullRomCurve3([[0,-1.02,-.45],[0,-1.3,-.47],[0,-1.65,-.47]].map(a=>new T.Vector3(...a)));
+const sp=addMesh('spinal',new T.TubeGeometry(spCurve,20,.1,16,false),[0,0,0]);sp.material.opacity=.7;
+// cerebelo com folhas
+const cg=new T.SphereGeometry(1,80,50),cp=cg.attributes.position;
+for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i),f=1+.035*Math.sin(y*34+z*6);
+  cp.setXYZ(i,x*.66*f,y*.27*f-(Math.abs(x)<.12?.03:0),z*.38*f);}
+cg.computeVertexNormals();
+const cb=addMesh('cerebellum',cg,[0,-.42,-.86]);cb.renderOrder=3;
+
+// vias
+const pathGroup=new T.Group();scene.add(pathGroup);
+// áreas de um hemisferío só ficam sempre do seu lado; as bilaterais acompanham o lado desenhado
+const fixedSide=k=>R[k].b==='L'?LEFT:R[k].b==='R'?-LEFT:0;
+const anchor=(k,s)=>{const p=R[k].p,f=fixedSide(k),sx=f||(R[k].b?s:1);return new T.Vector3(p[0]*sx,p[1],p[2]);};
+let flows=[];
+// Trechos que se encadeiam (a saída de um é a entrada do seguinte) viram um circuito:
+// o impulso percorre um trecho atrás do outro, em vez de todos piscarem ao mesmo tempo.
+function chainsOf(segs){
+  const used=new Set(),out=[];
+  for(let i=0;i<segs.length;i++){
+    if(used.has(i))continue;
+    used.add(i);const ch=[segs[i]];
+    for(;;){
+      const last=ch[ch.length-1];
+      const j=segs.findIndex((x,k)=>!used.has(k)&&x.a===last.b);
+      if(j<0)break;
+      used.add(j);ch.push(segs[j]);
+    }
+    out.push(ch);
+  }
+  return out;
+}
+function buildPaths(keys){
+  while(pathGroup.children.length){const c=pathGroup.children.pop();c.geometry.dispose();c.material.dispose();}
+  flows=[];
+  if(!showPaths)return;
+  const TRAIL=[[.026,1],[.019,.55],[.013,.3]];   // cabeça do impulso e sua esteira
+  for(const pth of keys){
+    const bySide={};
+    for(const[a,b]of pth.s){
+      if(!R[a]||!R[b])continue;
+      const f=fixedSide(a)||fixedSide(b);
+      for(const s of(f?[f]:((R[a].b===1||R[b].b===1)?[1,-1]:[1]))){
+        const A=anchor(a,s),B=anchor(b,s),M=A.clone().add(B).multiplyScalar(.5);
+        M.y+=.12+A.distanceTo(B)*.18;M.x+=(R[a].b||R[b].b?.08*s:0);
+        const cur=new T.QuadraticBezierCurve3(A,M,B);
+        const tube=new T.Mesh(new T.TubeGeometry(cur,40,.011,8,false),new T.MeshBasicMaterial({color:pth.c,transparent:true,opacity:.75,depthTest:false}));
+        tube.renderOrder=10;pathGroup.add(tube);
+        (bySide[s]=bySide[s]||[]).push({a,b,cur});
+      }
+    }
+    const dot=(r,op)=>{const m=new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshBasicMaterial({color:pth.c,transparent:op<1,opacity:op,depthTest:false}));
+      m.renderOrder=11;pathGroup.add(m);return m;};
+    for(const side of Object.keys(bySide))for(const ch of chainsOf(bySide[side])){
+      const curves=ch.map(x=>x.cur);
+      if(curves.length>1){                       // circuito: o impulso dá a volta
+        const n=curves.length,speed=Math.max(.5,n/6),comets=n>=4?2:1;   // uma volta leva ~6 s em qualquer circuito
+        for(let c=0;c<comets;c++)for(let k=0;k<TRAIL.length;k++)
+          flows.push({dot:dot(...TRAIL[k]),chain:curves,speed,trail:k*.055+c*n/comets});
+      }else{                                     // trecho solto: impulsos em fila
+        for(let j=0;j<3;j++)flows.push({dot:dot(.024,1),cur:curves[0],o:j/3});
+      }
+    }
+  }
+}
+
+// rótulos
+const labelsEl=$('#labels');let labelList=[];
+function buildLabels(st){labelsEl.innerHTML='';labelList=[];
+  if(!showLab)return;
+  for(const k of Object.keys(st)){const el=document.createElement('div');el.className='lb';el.textContent=R[k].n;el.style.borderColor=COL[st[k]];
+    const p=R[k].p,f=fixedSide(k);
+    labelsEl.appendChild(el);labelList.push({el,v:new T.Vector3(p[0]*(f||1),p[1],p[2])});}}
+
+const cBase=new T.Color(0x8792aa),cDim=new T.Color(0x3d4556),tmp=new T.Color();
+let pulse=[];
+refresh3d=()=>{
+  const st=status(),any=Object.keys(st).length>0;
+  for(const sh of shells){const lob=sh.userData.lob,col=sh.geometry.attributes.color;
+    for(let i=0;i<lob.length;i++){const s=st[lob[i]];tmp.copy(s?new T.Color(COL[s]):(any?cDim:cBase));col.setXYZ(i,tmp.r,tmp.g,tmp.b);}
+    col.needsUpdate=true;sh.material.opacity=any?.4:.34;}
+  pulse=[];
+  for(const[k,arr]of Object.entries(meshes))for(const m of arr){const s=st[k],mat=m.material,base=k==='brainstem'?.4:k==='spinal'?.7:.9;
+    if(s){mat.color.set(COL[s]);mat.emissive.set(COL[s]);mat.emissiveIntensity=.45;mat.opacity=Math.max(base,.75);pulse.push(mat);}
+    else{mat.color.copy(any?cDim:cBase);mat.emissive.set(0);mat.opacity=any?(k==='brainstem'?.25:.45):base;}}
+  buildPaths(activePaths());buildLabels(st);
+};
+
+// seleção por clique
+const ray=new T.Raycaster(),ptr=new T.Vector2();
+function pick(ev){const r=cv.getBoundingClientRect();ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,cam);
+  const hits=ray.intersectObjects([...deep,...shells]);
+  const pri=h=>h.object.userData.shell?2:['brainstem','cerebellum','spinal'].includes(h.object.userData.region)?1:0;
+  let best=null;for(const h of hits)if(!best||pri(h)<pri(best))best=h;
+  if(!best)return null;
+  return best.object.userData.shell?best.object.userData.lob[best.face.a]:best.object.userData.region;}
+let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const k=pick(e);if(k)selectRegion(k);}down=null;});
+const tip=$('#tip');let lastMove=0;
+cv.addEventListener('pointermove',e=>{const now=performance.now();if(now-lastMove<60||e.pointerType==='touch')return;lastMove=now;
+  const k=pick(e);if(k){const r=view.getBoundingClientRect();tip.style.display='block';tip.textContent=R[k].n;tip.style.left=(e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+10)+'px';cv.style.cursor='pointer';}
+  else{tip.style.display='none';cv.style.cursor='grab';}});
+cv.addEventListener('pointerleave',()=>tip.style.display='none');
+
+const tog=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.currentTarget,v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);fn(v);});
+tog('#bPaths',v=>{showPaths=v;refresh();});
+tog('#bLab',v=>{showLab=v;refresh();});
+tog('#bRot',v=>{ctl.autoRotate=v;});
+$('#bReset').addEventListener('click',()=>{ctl.target.copy(tgtV());frame();ctl.update();});
+
+let lastFit=0;
+const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+  ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const f=fitDistance();
+  // mantém a aproximação escolhida por quem está olhando, só reenquadra na proporção do painel
+  if(lastFit)cam.position.copy(ctl.target).add(cam.position.clone().sub(ctl.target).multiplyScalar(f/lastFit));
+  else frame();
+  lastFit=f;ctl.maxDistance=f*2.6;ctl.update();});
+ro.observe(view);
+const v3=new T.Vector3();
+function loop(t){requestAnimationFrame(loop);ctl.update();
+  const s=t/1000;
+  if(!reduce){
+    for(const f of flows){
+      if(f.chain){const n=f.chain.length,x=((s*f.speed-f.trail)%n+n)%n,i=Math.min(n-1,Math.floor(x));
+        f.dot.position.copy(f.chain[i].getPoint(x-i));}
+      else f.dot.position.copy(f.cur.getPoint((s*.35+f.o)%1));
+    }
+    for(const m of pulse)m.emissiveIntensity=.35+.2*Math.sin(s*3);
+  }
+  else for(const f of flows)f.dot.position.copy(f.chain?f.chain[0].getPoint(.5):f.cur.getPoint(f.o+.15));
+  ren.render(scene,cam);
+  const w=view.clientWidth,h=view.clientHeight;
+  for(const l of labelList){v3.copy(l.v).project(cam);if(v3.z>1){l.el.style.display='none';continue;}
+    l.el.style.display='block';l.el.style.left=((v3.x+1)/2*w)+'px';l.el.style.top=((1-v3.y)/2*h)+'px';}
+}
+$('#load').remove();
+requestAnimationFrame(loop);
+}
+
+const h0=location.hash.slice(1);
+selectDrug(D.some(d=>d.id===h0)?h0:'topiramato');
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:')
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
