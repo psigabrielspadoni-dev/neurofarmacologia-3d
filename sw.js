@@ -1,5 +1,7 @@
-// Guarda a pagina e a biblioteca 3D para o aplicativo abrir sem internet
-const CACHE = 'neurofarmaco-3d-v1';
+// Guarda o aplicativo para abrir sem internet.
+// A pagina em si busca a rede primeiro, para que uma versao nova chegue a quem ja instalou.
+// Os arquivos fixos (icones, biblioteca 3D, fontes) vem do cache, que e mais rapido.
+const CACHE = 'neurofarmaco-3d-v2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,18 +14,26 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// Responde do cache quando houver; busca na rede e guarda o que vier (inclui three.js e as fontes)
+const guardar = (req, res) => {
+  if (res && (res.ok || res.type === 'opaque')) {
+    const copia = res.clone();
+    caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {});
+  }
+  return res;
+};
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(res => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      }
-      return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+
+  const ehPagina = req.mode === 'navigate' ||
+    (req.headers.get('accept') || '').includes('text/html');
+
+  if (ehPagina) {                       // rede primeiro, cache como reserva
+    e.respondWith(fetch(req).then(res => guardar(req, res))
+      .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
+    return;
+  }
+  e.respondWith(caches.match(req).then(hit =>   // cache primeiro
+    hit || fetch(req).then(res => guardar(req, res))));
 });
